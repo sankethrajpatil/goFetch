@@ -38,6 +38,13 @@ Each simulation features:
 - **Discovery**: A staggering contrast between the external chat (polite, breezy) and Ava's internal spiral (level 8/10, drafting and deleting anxious texts). Chloe's radical straightforwardness and lack of defensiveness anchored the dynamic, resulting in Date #2 being smoothly confirmed for Sunday.
 - **Transcripts**: See `logs/simulation_2a_chat_and_drama.md` and `logs/simulation_2a_chronicles.jsonl`.
 
+### Simulation 2b: The 2X Overthinker Stress-Test
+- **Premise**: Ava's overthinking dial is doubled to 200% (hyper-vigilant cognitive distortion). She dissects response latencies to the minute, punctuation marks, word count ratios, and in-person micro-actions during Date #2 at Radio Bakery and the evening aftermath.
+- **Emergent Psychology**:
+  - Ava hits consistent **18/20 spiral ratings**, translating innocent moments into catastrophic rejection stories (e.g. interpreting Chloe's use of the word *"honestly"* as proof of previous insincerity, and viewing a brief coffee sip as a stalling tactic).
+  - Chloe remains at **1/10 concern level**, interpreting Ava's external polite composure as easygoing, low-pressure chemistry.
+- **Transcripts**: See `logs/simulation_2b_chat_and_drama.md` and `logs/simulation_2b_chronicles.jsonl`.
+
 ---
 
 ## Repository Structure
@@ -52,11 +59,15 @@ Each simulation features:
 │   ├── simulation_2_summary.md          # Simulation 2 summary
 │   ├── simulation_2a_chat_and_drama.md  # Overthinker phase text transcript
 │   ├── simulation_2a_chronicles.jsonl   # Internal spirals & discarded drafts for Simulation 2a
-│   └── simulation_2a_summary.md         # Simulation 2a summary
+│   ├── simulation_2a_summary.md         # Simulation 2a summary
+│   ├── simulation_2b_chat_and_drama.md  # 2X Overthinker Date #2 & text transcript
+│   ├── simulation_2b_chronicles.jsonl   # Internal 2X spiral logs & micro-observations
+│   └── simulation_2b_summary.md         # Simulation 2b summary
 ├── payloads/                            # API request and response payload samples
 ├── orchestrator.py                      # Autonomous runner for Simulation 1
 ├── orchestrator_sim2.py                 # Autonomous runner for Simulation 2
 ├── orchestrator_sim2a.py                # Autonomous runner for Simulation 2a
+├── orchestrator_sim2b.py                # Autonomous runner for Simulation 2b
 ├── .env.example                         # Environment variable template
 └── .gitignore                           # Ensures secrets & API keys are strictly excluded
 ```
@@ -94,3 +105,4 @@ Each simulation features:
 ## License
 
 MIT License. Designed and researched by Sanketh Raj Patil.
+
