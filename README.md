@@ -45,6 +45,15 @@ Each simulation features:
   - Chloe remains at **1/10 concern level**, interpreting Ava's external polite composure as easygoing, low-pressure chemistry.
 - **Transcripts**: See `logs/simulation_2b_chat_and_drama.md` and `logs/simulation_2b_chronicles.jsonl`.
 
+### Simulation 2d: The 400X Overthinking Breaking Point & Multi-Partner Evolution
+- **Premise**: At 400X overthinking, Ava's "chill mask" completely collapses after 56 hours of silence on Tuesday evening.
+- **The Rupture**: Ava texts an accusatory paragraph (*"completely ignoring me after saying you'd reach out is not cool... have the decency to say so"*). Chloe, having just finished two 15-hour studio shifts, sets a firm adult boundary (*"Jumping straight to hostility after two dates isn't something I’m okay with... clearly isn't a match"*) and cleanly ends the relationship.
+- **Multi-Partner Branch (GPT Key Only)**:
+  - Both return to Hinge matching partners who fulfill what was missing:
+  - **Ava & Leo Martinez (Architect)**: Leo provides immediate, unambiguous validation (*"genuinely impressed by your work... relaxed coffee walk"*), dropping Ava's anxiety spiral immediately.
+  - **Chloe & Samira Chen (Sound Curator)**: Samira aligns effortlessly with Chloe's spatial audio world and Greenpoint dive bars with zero emotional friction.
+- **Transcripts**: See `logs/simulation_2d_chat_and_drama.md` and `logs/simulation_2d_chronicles.jsonl`.
+
 ---
 
 ## Repository Structure
