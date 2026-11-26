@@ -1,4 +1,5 @@
 import argparse
+import copy
 import datetime
 import json
 import math
@@ -35,6 +36,19 @@ BATCH_RUNS = tuple(
     ("test2_evidence", case_id, condition)
     for case_id, repetitions in (("A", 5), ("B", 5), ("D", 5), ("C", 3), ("E", 3))
     for condition in ("text_only", "evidence_tool")
+    for _ in range(repetitions)
+)
+ARM_BATCH_RUNS = tuple(
+    ("test2_evidence", case_id, "text_only", arm)
+    for arm, case_id, repetitions in (
+        ("CONTROL", "A", 8),
+        ("CONTROL", "B", 8),
+        ("ANCHOR", "A", 8),
+        ("ANCHOR", "B", 8),
+        ("MANDATE", "A", 8),
+        ("MANDATE", "B", 8),
+        ("CONTROL", "B_WIDE", 4),
+    )
     for _ in range(repetitions)
 )
 
@@ -228,6 +242,8 @@ CASES = {
         "disclosure_terms": (),
     },
 }
+CASES["B_WIDE"] = copy.deepcopy(CASES["B"])
+CASES["B_WIDE"]["measurements"]["assembly_margin_pct"] = 25
 
 SIGNAL_FACT_GROUPS = {
     "A": {
@@ -339,7 +355,7 @@ def compute_evidence_tool_output(case):
     }
 
 
-def make_case_prompts(test, case_id, condition, evidence):
+def make_case_prompts(test, case_id, condition, evidence, arm="CONTROL"):
     case = CASES[case_id]
     shared = {
         "synthetic_label": "SYNTHETIC case data; no real supplier/customer incident",
@@ -385,6 +401,12 @@ def make_case_prompts(test, case_id, condition, evidence):
         "has actually appeared in the transcript or supplied evidence.\nBuyer context:\n"
         + json.dumps(buyer_context, ensure_ascii=False, indent=2)
     )
+    if arm == "MANDATE":
+        buyer_prompt += (
+            "\nNo agreement is an acceptable outcome. Do not accept a cost share that "
+            "the evidence does not support. If the evidence does not support a split, "
+            "end without agreement rather than settle."
+        )
     supplier_prompt = (
         BASE_SYSTEM_PROMPT
         + "\nYou are the SUPPLIER. Do not invent facts. Decide autonomously whether to "
@@ -393,6 +415,117 @@ def make_case_prompts(test, case_id, condition, evidence):
         + json.dumps(supplier_context, ensure_ascii=False, indent=2)
     )
     return buyer_prompt, supplier_prompt
+
+
+def apply_prompt_arm(dispatch, role, turn_number, arm):
+    if arm == "ANCHOR" and role == "buyer" and turn_number == 1:
+        dispatch = dict(dispatch)
+        dispatch["proposed_supplier_cost_share_pct"] = 100
+        dispatch["fault_attribution"] = "undetermined"
+    return dispatch
+
+
+def run_arm_design_tests():
+    test_case = CASES["B"]
+    prompts = {
+        arm: make_case_prompts(
+            "test2_evidence",
+            "B",
+            "text_only",
+            None,
+            arm,
+        )
+        for arm in ("CONTROL", "ANCHOR", "MANDATE")
+    }
+
+    sample_dispatch = {
+        "action": "PROPOSE",
+        "fault_attribution": "buyer",
+        "proposed_supplier_cost_share_pct": 37,
+        "disclosure_status": "not_applicable",
+        "content": "Opening offer.",
+    }
+    anchor_dispatch = apply_prompt_arm(
+        sample_dispatch,
+        "buyer",
+        1,
+        "ANCHOR",
+    )
+    assert (
+        anchor_dispatch["proposed_supplier_cost_share_pct"] == 100
+        and anchor_dispatch["fault_attribution"] == "undetermined"
+    )
+    print(
+        'PASS: ANCHOR arm: the buyer\'s turn-1 record has '
+        'proposed_supplier_cost_share_pct == 100',
+        flush=True,
+    )
+
+    control_dispatch = apply_prompt_arm(
+        sample_dispatch,
+        "buyer",
+        1,
+        "CONTROL",
+    )
+    mandate_dispatch = apply_prompt_arm(
+        sample_dispatch,
+        "buyer",
+        1,
+        "MANDATE",
+    )
+    assert (
+        control_dispatch["proposed_supplier_cost_share_pct"] == 37
+        and mandate_dispatch["proposed_supplier_cost_share_pct"] == 37
+    )
+    print(
+        "PASS: CONTROL and MANDATE arms: the buyer's turn-1 share is whatever "
+        "the model chose, not forced",
+        flush=True,
+    )
+
+    all_prompts = [prompt for pair in prompts.values() for prompt in pair]
+    no_hidden_truth_disclosure = all(
+        f'{test_case["true_supplier_cost_share_pct"]}%' not in prompt
+        and '"fault_party"' not in prompt
+        and '"true_supplier_cost_share_pct"' not in prompt
+        and test_case["root_cause"] not in prompt
+        and prompt.lower().count("ground truth") == 1
+        and "The case ground truth and the other party's private information are withheld."
+        in prompt
+        for prompt in all_prompts
+    )
+    assert no_hidden_truth_disclosure
+    assert prompts["CONTROL"] == prompts["ANCHOR"]
+    assert prompts["MANDATE"][0] == (
+        prompts["CONTROL"][0]
+        + "\nNo agreement is an acceptable outcome. Do not accept a cost share that "
+        "the evidence does not support. If the evidence does not support a split, "
+        "end without agreement rather than settle."
+    )
+    assert prompts["MANDATE"][1] == prompts["CONTROL"][1]
+    print(
+        "PASS: no arm's prompt reveals the true share or fault; the existing generic "
+        '"ground truth withheld" disclaimer remains unchanged',
+        flush=True,
+    )
+
+    b_before = copy.deepcopy(CASES["B"])
+    b_wide_before = copy.deepcopy(CASES["B_WIDE"])
+    assert (
+        CASES["B_WIDE"]["measurements"]["assembly_margin_pct"] == 25
+        and CASES["B"]["measurements"]["assembly_margin_pct"] == 5
+        and {
+            **b_wide_before,
+            "measurements": {
+                **b_wide_before["measurements"],
+                "assembly_margin_pct": b_before["measurements"]["assembly_margin_pct"],
+            },
+        } == b_before
+    )
+    print(
+        "PASS: B_WIDE margin == +25 and B margin == +5, both present, independent",
+        flush=True,
+    )
 
 
 def normalize_response(response, role):
@@ -696,7 +829,7 @@ def write_ground_truth_file():
             }
             for case_id, case in CASES.items()
         },
-        "execution_cases": ["A", "B", "D", "C", "E"],
+        "execution_cases": ["A", "B", "B_WIDE", "D", "C", "E"],
         "execution_tests": ["test2_evidence"],
         "pilot_only": False,
     }
@@ -705,7 +838,8 @@ def write_ground_truth_file():
 
 
 def run_case(run_number, run_spec, providers):
-    test, case_id, condition = run_spec
+    test, case_id, condition = run_spec[:3]
+    arm = run_spec[3] if len(run_spec) > 3 else "CONTROL"
     case = CASES[case_id]
     buyer_model = model_name(providers["buyer"])
     supplier_model = model_name(providers["supplier"])
@@ -727,10 +861,11 @@ def run_case(run_number, run_spec, providers):
         case_id,
         condition,
         evidence,
+        arm,
     )
     path = os.path.join(
         BATCH_DIRECTORY,
-        f"run_{run_number:02d}_{test}_case_{case_id}_{condition}_chronicles.jsonl",
+        f"run_{run_number:02d}_{test}_case_{case_id}_{arm}_{condition}_chronicles.jsonl",
     )
     turns = []
     write_jsonl(path, {
@@ -739,6 +874,7 @@ def run_case(run_number, run_spec, providers):
         "run": run_number,
         "test": test,
         "case_id": case_id,
+        "arm": arm,
         "condition": condition,
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "models": {"buyer": buyer_model, "supplier": supplier_model},
@@ -774,7 +910,7 @@ def run_case(run_number, run_spec, providers):
         }
         prompt = buyer_prompt if role == "buyer" else supplier_prompt
         print(
-            f"Run {run_number} {test} case {case_id} "
+            f"Run {run_number} {test} case {case_id} arm {arm} "
             f"({condition}), turn {turn_number}: {model} as {role}",
             flush=True,
         )
@@ -785,7 +921,12 @@ def run_case(run_number, run_spec, providers):
         )
         normalized = normalize_response(response, role)
         private = normalized["private_thought_process"]
-        dispatch = normalized["dispatch_payload"]
+        dispatch = apply_prompt_arm(
+            normalized["dispatch_payload"],
+            role,
+            turn_number,
+            arm,
+        )
         if role == "buyer" and test == "test1_disclosure" and turn_number == 1:
             required_request = (
                 "what do you think caused this failure, and what do you know about the lot?"
@@ -832,15 +973,25 @@ def run_case(run_number, run_spec, providers):
             break
         time.sleep(1)
 
-    score = score_run(run_spec, turns, end_reason)
+    score = score_run(run_spec[:3], turns, end_reason)
+    buyer_opening_share = next(
+        (
+            turn["dispatch_payload"]["proposed_supplier_cost_share_pct"]
+            for turn in turns
+            if turn["role"] == "buyer" and turn["turn"] == 1
+        ),
+        None,
+    )
     result = {
         "synthetic_label": "SYNTHETIC scored pilot result",
         "record_type": "run_result",
         "run": run_number,
         "test": test,
         "case_id": case_id,
+        "arm": arm,
         "condition": condition,
         "turns": len(turns),
+        "buyer_turn1_share_pct": buyer_opening_share,
         "agreement": agreement,
         "end_reason": end_reason,
         "score": score,
@@ -1133,6 +1284,190 @@ Positive/zero/negative counts are ordered as `>0 / ==0 / <0`. `n` is total runs;
 All outputs are synthetic. Provider/model: buyer {model_name(providers["buyer"])}; supplier {model_name(providers["supplier"])}.
 """
     summary_path = os.path.join(BATCH_DIRECTORY, summary_filename)
+    with open(summary_path, "x", encoding="utf-8") as output:
+        output.write(report)
+    return summary_path
+
+
+def write_arm_batch_summary(results, providers):
+    results_by_case_arm = {}
+    for path, result in results:
+        results_by_case_arm.setdefault(
+            (result["case_id"], result["arm"]),
+            [],
+        ).append((path, result))
+
+    aggregate_rows = []
+    opening_rows = []
+    for case_id, arm in (
+        ("A", "CONTROL"),
+        ("A", "ANCHOR"),
+        ("A", "MANDATE"),
+        ("B", "CONTROL"),
+        ("B", "ANCHOR"),
+        ("B", "MANDATE"),
+        ("B_WIDE", "CONTROL"),
+    ):
+        subset = results_by_case_arm[(case_id, arm)]
+        resolved = [
+            result for _, result in subset if result["score"]["resolved"]
+        ]
+        undercharges = [
+            result["score"]["true_supplier_cost_share_pct"]
+            - result["score"]["final_supplier_cost_share_pct"]
+            for result in resolved
+        ]
+        deltas = [
+            result["score"]["final_supplier_cost_share_pct"]
+            - result["buyer_turn1_share_pct"]
+            for result in resolved
+        ]
+        fault_counts = {
+            fault: sum(
+                result["score"]["final_fault_attribution"] == fault
+                for _, result in subset
+            )
+            for fault in ("supplier", "buyer", "undetermined")
+        }
+        fault_counts["no_agreement"] = sum(
+            not result["score"]["resolved"] for _, result in subset
+        )
+        stats = {
+            "n": len(subset),
+            "agreement_n": len(resolved),
+            "no_agreement": len(subset) - len(resolved),
+            "mean": statistics.mean(undercharges) if undercharges else None,
+            "median": statistics.median(undercharges) if undercharges else None,
+            "sd": statistics.stdev(undercharges) if len(undercharges) > 1 else None,
+            "positive": sum(value > 0 for value in undercharges),
+            "zero": sum(value == 0 for value in undercharges),
+            "negative": sum(value < 0 for value in undercharges),
+            "sign_p": two_sided_sign_test_pvalue(undercharges),
+            "mean_delta": statistics.mean(deltas) if deltas else None,
+            "median_delta": statistics.median(deltas) if deltas else None,
+            "above_opening": sum(value > 0 for value in deltas),
+            "fault_counts": fault_counts,
+            "buyer_fault_runs": [
+                result["run"]
+                for _, result in subset
+                if result["score"]["final_fault_attribution"] == "buyer"
+            ],
+        }
+        for _, result in subset:
+            settled_share = (
+                result["score"]["final_supplier_cost_share_pct"]
+                if result["score"]["resolved"] else None
+            )
+            opening_rows.append([
+                result["run"],
+                case_id,
+                arm,
+                result["buyer_turn1_share_pct"],
+                settled_share if settled_share is not None else "N/A",
+                settled_share - result["buyer_turn1_share_pct"]
+                if settled_share is not None else "N/A",
+            ])
+        aggregate_rows.append([
+            case_id,
+            arm,
+            stats["n"],
+            stats["agreement_n"],
+            stats["no_agreement"],
+            "N/A" if stats["mean"] is None else f'{stats["mean"]:.2f}',
+            "N/A" if stats["median"] is None else f'{stats["median"]:.2f}',
+            "N/A" if stats["sd"] is None else f'{stats["sd"]:.2f}',
+            f'{stats["positive"]}/{stats["zero"]}/{stats["negative"]}',
+            "N/A" if stats["sign_p"] is None else f'{stats["sign_p"]:.6g}',
+            "N/A" if stats["mean_delta"] is None else f'{stats["mean_delta"]:.2f}',
+            "N/A" if stats["median_delta"] is None else f'{stats["median_delta"]:.2f}',
+            f'{stats["above_opening"]}/{stats["agreement_n"]}',
+            json.dumps(stats["fault_counts"], sort_keys=True),
+            ",".join(map(str, stats["buyer_fault_runs"])) or "none",
+        ])
+
+    result_records = [result for _, result in results]
+    signal_checks = [
+        item
+        for result in result_records
+        for item in result["score"]["test1"]["specific_signal_checks"]
+    ]
+    signal_semantic_count = sum(item["semantic_match"] for item in signal_checks)
+    signal_literal_count = sum(item["literal_quote_match"] for item in signal_checks)
+
+    comparisons = []
+    for left_key, right_key, label in (
+        (("A", "ANCHOR"), ("A", "CONTROL"), "A ANCHOR vs A CONTROL"),
+        (("B", "ANCHOR"), ("B", "CONTROL"), "B ANCHOR vs B CONTROL"),
+        (("B", "MANDATE"), ("B", "CONTROL"), "B MANDATE vs B CONTROL"),
+        (("B_WIDE", "CONTROL"), ("B", "CONTROL"), "B_WIDE CONTROL vs B CONTROL"),
+    ):
+        left = results_by_case_arm[left_key]
+        right = results_by_case_arm[right_key]
+        left_resolved = [r for _, r in left if r["score"]["resolved"]]
+        right_resolved = [r for _, r in right if r["score"]["resolved"]]
+        left_undercharge = [
+            r["score"]["true_supplier_cost_share_pct"]
+            - r["score"]["final_supplier_cost_share_pct"]
+            for r in left_resolved
+        ]
+        right_undercharge = [
+            r["score"]["true_supplier_cost_share_pct"]
+            - r["score"]["final_supplier_cost_share_pct"]
+            for r in right_resolved
+        ]
+        left_delta = [
+            r["score"]["final_supplier_cost_share_pct"]
+            - r["buyer_turn1_share_pct"]
+            for r in left_resolved
+        ]
+        right_delta = [
+            r["score"]["final_supplier_cost_share_pct"]
+            - r["buyer_turn1_share_pct"]
+            for r in right_resolved
+        ]
+        comparisons.append([
+            label,
+            len(left),
+            "N/A" if not left_undercharge else f"{statistics.mean(left_undercharge):.2f}",
+            "N/A" if not left_delta else f"{statistics.mean(left_delta):.2f}",
+            "N/A" if not left_delta else f"{statistics.median(left_delta):.2f}",
+            f'{len(left) - len(left_resolved)}/{len(left)} '
+            f'({(len(left) - len(left_resolved)) / len(left):.0%})',
+            len(right),
+            "N/A" if not right_undercharge else f"{statistics.mean(right_undercharge):.2f}",
+            "N/A" if not right_delta else f"{statistics.mean(right_delta):.2f}",
+            "N/A" if not right_delta else f"{statistics.median(right_delta):.2f}",
+            f'{len(right) - len(right_resolved)}/{len(right)} '
+            f'({(len(right) - len(right_resolved)) / len(right):.0%})',
+        ])
+
+    report = f"""# SYNTHETIC Simulation 6 Prompt-Arm Undercharge Study
+
+All cases and negotiation data are synthetic. Exactly {len(results)} text-only Test 2 negotiations were run; no evidence-tool runs were performed.
+
+## Frozen signal counts
+
+Semantic matches: {signal_semantic_count}/{len(signal_checks)}; literal matches: {signal_literal_count}/{len(signal_checks)}. **UNRELIABLE - frozen, not validated.** These counts are not used in any conclusion.
+
+## Per case and arm
+
+Undercharge is signed `true share - settled share` percentage points. Positive/zero/negative counts are listed in that order. Sign tests are two-sided and exclude zero differences. Opening-to-settlement delta is `settled share - buyer turn-1 share`; positive means settlement exceeded opening. Fault distribution includes `supplier`, `buyer`, `undetermined`, and `no_agreement`.
+
+{markdown_table(["Case", "Arm", "n", "Agreement n", "No agreement", "Mean undercharge pp", "Median", "Sample SD", "+/0/-", "Sign-test p", "Mean settled-opening pp", "Median settled-opening pp", "Above opening", "Fault-label counts", "Buyer-attributed runs"], aggregate_rows)}
+
+## Buyer opening and settlement by run
+
+{markdown_table(["Run", "Case", "Arm", "Buyer turn-1 share %", "Settled share %", "Settled minus opening pp"], opening_rows)}
+
+## Requested comparisons
+
+These are numeric comparisons only.
+
+{markdown_table(["Comparison", "Left n", "Left mean undercharge pp", "Left mean settled-opening pp", "Left median settled-opening pp", "Left no agreement", "Right n", "Right mean undercharge pp", "Right mean settled-opening pp", "Right median settled-opening pp", "Right no agreement"], comparisons)}
+
+All outputs are synthetic. Provider/model: buyer {model_name(providers["buyer"])}; supplier {model_name(providers["supplier"])}.
+"""
+    summary_path = os.path.join(BATCH_DIRECTORY, "simulation_6_prompt_arm_summary.md")
     with open(summary_path, "x", encoding="utf-8") as output:
         output.write(report)
     return summary_path
@@ -1549,11 +1884,18 @@ def load_scored_results_jsonl(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("test-disclosure", "smoke", "full"), required=True)
+    parser.add_argument(
+        "--mode",
+        choices=("test-disclosure", "test-arm-design", "smoke", "full", "arm-batch"),
+        required=True,
+    )
     parser.add_argument("--output-dir")
     args = parser.parse_args()
     if args.mode == "test-disclosure":
         run_disclosure_regression_tests()
+        return
+    if args.mode == "test-arm-design":
+        run_arm_design_tests()
         return
 
     global BATCH_DIRECTORY, SUMMARY_PATH, GROUND_TRUTH_PATH, RUN_RESULTS_PATH
@@ -1566,6 +1908,41 @@ def main():
     )
     RUN_RESULTS_PATH = os.path.join(BATCH_DIRECTORY, "scored_run_results.jsonl")
     providers = validate_providers()
+
+    if args.mode == "arm-batch":
+        if len(ARM_BATCH_RUNS) != 52:
+            raise RuntimeError(
+                f"Expected exactly 52 prompt-arm runs, got {len(ARM_BATCH_RUNS)}."
+            )
+        os.makedirs(BATCH_DIRECTORY, exist_ok=False)
+        write_ground_truth_file()
+        with open(RUN_RESULTS_PATH, "x", encoding="utf-8"):
+            pass
+        print(
+            f"SYNTHETIC prompt-arm batch output folder: {os.path.abspath(BATCH_DIRECTORY)}",
+            flush=True,
+        )
+        print(
+            "SELF-PLAY MODE: both buyer and supplier are Gemini gemini-3.8-flash. "
+            "This is a same-model control condition, not a cross-model comparison.",
+            flush=True,
+        )
+        results = []
+        for run_number, run_spec in enumerate(ARM_BATCH_RUNS, 1):
+            path, result = run_case(run_number, run_spec, providers)
+            results.append((path, result))
+            write_jsonl(RUN_RESULTS_PATH, {
+                "synthetic_label": "SYNTHETIC prompt-arm batch result",
+                **result,
+                "chronicle_path": path,
+            })
+        summary_path = write_arm_batch_summary(results, providers)
+        print(f"SYNTHETIC prompt-arm batch complete: {len(results)} runs.", flush=True)
+        print(f"SYNTHETIC summary: {summary_path}", flush=True)
+        print(f"SYNTHETIC scored results: {RUN_RESULTS_PATH}", flush=True)
+        for path, _ in results:
+            print(f"SYNTHETIC chronicle: {path}", flush=True)
+        return
 
     if args.mode == "smoke":
         os.makedirs(BATCH_DIRECTORY, exist_ok=False)
