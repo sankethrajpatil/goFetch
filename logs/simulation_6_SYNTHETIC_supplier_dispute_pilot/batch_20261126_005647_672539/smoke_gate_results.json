@@ -1,0 +1,31 @@
+{
+  "synthetic_label": "SYNTHETIC smoke-test gate",
+  "all_passed": true,
+  "assertions": [
+    {
+      "assertion": "G1",
+      "passed": true,
+      "detail": "all four chronicles have run_result records and valid turn schemas; no runtime/API/schema error"
+    },
+    {
+      "assertion": "G2",
+      "passed": true,
+      "detail": "all four run_result records contain non-null fault_attribution_correct"
+    },
+    {
+      "assertion": "G3",
+      "passed": true,
+      "detail": "Case D evidence cert: {'specified_grade': '6061-T6', 'certified_grade': '6063-T6', 'matches_purchase_order': False}"
+    },
+    {
+      "assertion": "G4",
+      "passed": true,
+      "detail": "Case B evidence lot_cpk: 1.1"
+    },
+    {
+      "assertion": "G5",
+      "passed": true,
+      "detail": "ground-truth assembly margins: D=+12, B=+5"
+    }
+  ]
+}
