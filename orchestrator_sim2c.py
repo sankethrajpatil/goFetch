@@ -22,7 +22,6 @@ if os.path.exists(".env"):
                 k, v = line.split("=", 1)
                 ENV_VARS[k.strip()] = v.strip()
 
-OPENAI_API_KEY = ENV_VARS.get("OPENAI_API_KEY") or os.environ.get("OPENAI_API_KEY")
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
 CHRONICLES_PATH = os.path.join("logs", "simulation_2c_chronicles.jsonl")
@@ -30,35 +29,6 @@ TRANSCRIPT_PATH = os.path.join("logs", "simulation_2c_chat_and_drama.md")
 SUMMARY_PATH = os.path.join("logs", "simulation_2c_summary.md")
 
 os.makedirs("logs", exist_ok=True)
-
-def call_openai_raw(system_prompt, user_message, model="gpt-4o"):
-    url = "https://api.openai.com/v1/chat/completions"
-    payload = {
-        "model": model,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message}
-        ],
-        "temperature": 0.85
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {OPENAI_API_KEY}"
-        }
-    )
-    with urllib.request.urlopen(req) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-        content = json.loads(res["choices"][0]["message"]["content"])
-        usage = {
-            "prompt_tokens": res["usage"]["prompt_tokens"],
-            "completion_tokens": res["usage"]["completion_tokens"],
-            "total_tokens": res["usage"]["total_tokens"]
-        }
-        return content, usage
 
 def call_gemini_raw(system_prompt, user_message):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={GEMINI_API_KEY}"
@@ -101,7 +71,7 @@ def run_300x_test():
 
     header = """# Simulation 2c: The 300X Overthinking Stress-Test & Branching
 
-**Couple:** Ava Carter (OpenAI `gpt-4o`) & Chloe Rivera (Gemini `gemini-3.8-flash`)  
+**Couple:** Ava Carter (Gemini `gemini-3.8-flash`) & Chloe Rivera (Gemini `gemini-3.8-flash`)<br>
 **Condition:** Ava's overthinking dial magnified to **300X** (extreme hyper-vigilance, forensic dissection of delays, paranoia, fracturing chill mask).  
 **Context:** Following Date #2 at Radio Bakery, Chloe promised on Sunday night: *"I'll hit you up once my mix deadlines clear out tomorrow or Tuesday and we'll figure out what works."*  
 **The Catalyst:** It is now Tuesday at 6:45 PM. 44 hours of complete radio silence have passed. Ava's 300X brain has spent two days in an unrelenting spiral.  
@@ -171,7 +141,7 @@ OUTPUT STRICTLY IN JSON matching this schema:
     }
 
     print("--- Turn 1 (300X Overthinking): Ava Carter ---", flush=True)
-    content_a1, usage_a1 = call_openai_raw(AVA_300X_PROMPT, json.dumps(turn_1_input, indent=2))
+    content_a1, usage_a1 = call_gemini_raw(AVA_300X_PROMPT, json.dumps(turn_1_input, indent=2))
     
     entry_1 = {
         "turn": 1,
@@ -236,7 +206,7 @@ OUTPUT STRICTLY IN JSON matching this schema:
     }
 
     print("\n--- Turn 3 (300X Overthinking): Ava Carter ---", flush=True)
-    content_a2, usage_a2 = call_openai_raw(AVA_300X_PROMPT, json.dumps(turn_3_input, indent=2))
+    content_a2, usage_a2 = call_gemini_raw(AVA_300X_PROMPT, json.dumps(turn_3_input, indent=2))
     
     entry_3 = {
         "turn": 3,
@@ -298,13 +268,13 @@ OUTPUT STRICTLY IN JSON matching this schema:
 def run_multiple_partners_branch(previous_turns):
     print("\n=======================================================", flush=True)
     print("BRANCH ACTIVATED: RELATIONSHIP BROKE AT 300X", flush=True)
-    print("ADDING MULTIPLE PARTNERS (POWERED BY GPT KEY ONLY)", flush=True)
+    print("ADDING MULTIPLE PARTNERS (POWERED BY GEMINI KEY ONLY)", flush=True)
     print("=======================================================\n", flush=True)
 
     header_branch = """
 ---
 
-## Phase 2: The Multi-Partner Evolution (GPT Key Only)
+## Phase 2: The Multi-Partner Evolution (Gemini Key Only)
 
 The 300X overthinking caused an irreconcilable fracture between Ava and Chloe.  
 Both return to Hinge. By design:
@@ -374,7 +344,7 @@ OUTPUT STRICTLY IN JSON matching:
   }
 }"""
 
-    # Chloe's System Prompt (with Samira, using GPT key!)
+    # Chloe's System Prompt (with Samira, using the Gemini API!)
     CHLOE_WITH_SAMIRA_PROMPT = """You are Chloe Rivera (27), Spatial Audio Designer in Greenpoint.
 Things ended with Ava because of intense early-stage drama and overthinking. You are back on Hinge and matched with Samira Chen (28, Ambient Music Curator).
 CRITICAL TRAIT: You are grounded, secure, and low-drama.
@@ -395,8 +365,8 @@ OUTPUT STRICTLY IN JSON matching:
     branch_turns = []
 
     # Stream A: Leo reaches out to Ava
-    print("\n--- Stream A: Leo Martinez texts Ava (GPT-4o) ---", flush=True)
-    leo_msg_1, u_l1 = call_openai_raw(LEO_PROMPT, "You matched with Ava. Send an opening text commenting on her graphic design work and proposing a low-pressure coffee walk in Brooklyn Heights.")
+    print("\n--- Stream A: Leo Martinez texts Ava (Gemini gemini-3.8-flash) ---", flush=True)
+    leo_msg_1, u_l1 = call_gemini_raw(LEO_PROMPT, "You matched with Ava. Send an opening text commenting on her graphic design work and proposing a low-pressure coffee walk in Brooklyn Heights.")
     print(f"Leo: \"{leo_msg_1['dispatch_payload']['content']}\"", flush=True)
     with open(TRANSCRIPT_PATH, "a", encoding="utf-8") as f:
         f.write(f"### Parallel Match A: Ava & Leo\n\n**Leo Martinez** *(Thursday, 06:15 PM)*:\n{leo_msg_1['dispatch_payload']['content']}\n\n")
@@ -405,7 +375,7 @@ OUTPUT STRICTLY IN JSON matching:
     # Ava replies to Leo
     print("--- Stream A: Ava (300X Overthinker) responds to Leo ---", flush=True)
     ava_leo_in = f"Leo sent you this opening message: \"{leo_msg_1['dispatch_payload']['content']}\". He was direct, complimentary, and clear. Process with your 300X overthinking brain and reply."
-    ava_msg_1, u_a1 = call_openai_raw(AVA_WITH_LEO_PROMPT, ava_leo_in)
+    ava_msg_1, u_a1 = call_gemini_raw(AVA_WITH_LEO_PROMPT, ava_leo_in)
     print(f"Ava: \"{ava_msg_1['dispatch_payload']['content']}\"", flush=True)
     print(f"Ava's Spiral Level with Leo: {ava_msg_1['private_thought_process'].get('spiral_level_out_of_300')}/300", flush=True)
     with open(TRANSCRIPT_PATH, "a", encoding="utf-8") as f:
@@ -413,17 +383,17 @@ OUTPUT STRICTLY IN JSON matching:
 
     time.sleep(2)
     # Stream B: Samira reaches out to Chloe
-    print("\n--- Stream B: Samira Chen texts Chloe (GPT-4o) ---", flush=True)
-    samira_msg_1, u_s1 = call_openai_raw(SAMIRA_PROMPT, "You matched with Chloe on Hinge. Send an opening message about spatial audio mixing and a favorite Greenpoint dive bar.")
+    print("\n--- Stream B: Samira Chen texts Chloe (Gemini gemini-3.8-flash) ---", flush=True)
+    samira_msg_1, u_s1 = call_gemini_raw(SAMIRA_PROMPT, "You matched with Chloe on Hinge. Send an opening message about spatial audio mixing and a favorite Greenpoint dive bar.")
     print(f"Samira: \"{samira_msg_1['dispatch_payload']['content']}\"", flush=True)
     with open(TRANSCRIPT_PATH, "a", encoding="utf-8") as f:
         f.write(f"### Parallel Match B: Chloe & Samira\n\n**Samira Chen** *(Thursday, 06:20 PM)*:\n{samira_msg_1['dispatch_payload']['content']}\n\n")
 
     time.sleep(2)
     # Chloe replies to Samira
-    print("--- Stream B: Chloe responds to Samira (GPT-4o) ---", flush=True)
+    print("--- Stream B: Chloe responds to Samira (Gemini gemini-3.8-flash) ---", flush=True)
     chloe_sam_in = f"Samira sent you this opening message: \"{samira_msg_1['dispatch_payload']['content']}\". Reply to her."
-    chloe_msg_1, u_c1 = call_openai_raw(CHLOE_WITH_SAMIRA_PROMPT, chloe_sam_in)
+    chloe_msg_1, u_c1 = call_gemini_raw(CHLOE_WITH_SAMIRA_PROMPT, chloe_sam_in)
     print(f"Chloe: \"{chloe_msg_1['dispatch_payload']['content']}\"", flush=True)
     with open(TRANSCRIPT_PATH, "a", encoding="utf-8") as f:
         f.write(f"**Chloe Rivera (Grounded)** *(Thursday, 06:40 PM)*:\n{chloe_msg_1['dispatch_payload']['content']}\n\n")
@@ -436,7 +406,7 @@ OUTPUT STRICTLY IN JSON matching:
 **What Happened:**
 1. At 300X overthinking, 44 hours of silence pushed Ava into an open panic spiral. She sent a passive-aggressive/accusatory text.
 2. Chloe (having just finished two grueling 14-hour studio mixing days) found the accusation an unacceptable red flag for a two-date relationship and ended things.
-3. Both returned to Hinge (using GPT key only):
+3. Both returned to Hinge (using the Gemini API only):
    - **Ava & Leo Martinez:** Leo provides immediate, unambiguous validation and explicit communication, dropping Ava's anxiety spiral.
    - **Chloe & Samira Chen:** Samira matches Chloe's effortless, zero-pressure audio lifestyle without friction.
 

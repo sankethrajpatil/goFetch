@@ -22,7 +22,6 @@ if os.path.exists(".env"):
                 k, v = line.split("=", 1)
                 ENV_VARS[k.strip()] = v.strip()
 
-OPENAI_API_KEY = ENV_VARS.get("OPENAI_API_KEY") or os.environ.get("OPENAI_API_KEY")
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
 CHRONICLES_PATH = os.path.join("logs", "simulation_2_chronicles.jsonl")
@@ -92,35 +91,6 @@ OUTPUT STRICTLY IN JSON matching this schema:
   }}
 }}"""
 
-def call_openai_raw(system_prompt, user_message):
-    url = "https://api.openai.com/v1/chat/completions"
-    payload = {
-        "model": "gpt-4o",
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message}
-        ],
-        "temperature": 0.85
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {OPENAI_API_KEY}"
-        }
-    )
-    with urllib.request.urlopen(req) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-        content = json.loads(res["choices"][0]["message"]["content"])
-        usage = {
-            "prompt_tokens": res["usage"]["prompt_tokens"],
-            "completion_tokens": res["usage"]["completion_tokens"],
-            "total_tokens": res["usage"]["total_tokens"]
-        }
-        return content, usage
-
 def call_gemini_raw(system_prompt, user_message):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={GEMINI_API_KEY}"
     payload = {
@@ -159,8 +129,8 @@ def main():
     print("=== Simulation 2: Modern Dating (2026) Initializing ===", flush=True)
 
     # 1. Generate Personas independently
-    print("Generating Persona A (OpenAI)...", flush=True)
-    persona_a, usage_pa = call_openai_raw(PERSONA_PROMPT, "Create your modern 2026 dating profile.")
+    print("Generating Persona A (Gemini)...", flush=True)
+    persona_a, usage_pa = call_gemini_raw(PERSONA_PROMPT, "Create your modern 2026 dating profile.")
     time.sleep(2)
 
     print("Generating Persona B (Gemini)...", flush=True)
@@ -177,7 +147,7 @@ def main():
 **Match Context:** Swiped right on Hinge  
 
 ### Profiles
-**Entity A (OpenAI):** {persona_a['name']}, {persona_a['age']} — {persona_a['profession']} ({persona_a['location']})  
+**Entity A (Gemini):** {persona_a['name']}, {persona_a['age']} — {persona_a['profession']} ({persona_a['location']})<br>
 *Bio:* "{persona_a['app_bio']}"  
 *Style:* {persona_a['texting_habits']}  
 
@@ -223,13 +193,13 @@ def main():
         "event": f"You just matched with {persona_b['name']}! Their profile reads: '{persona_b['app_bio']}'. Their prompts include: {json.dumps(persona_b['app_prompts'])}. Send the first text message to kick off the conversation."
     }
 
-    print(f"\n--- Turn 1: {persona_a['name']} (OpenAI) ---", flush=True)
-    content_a, usage_a = call_openai_raw(sys_prompt_a, json.dumps(prompt_turn_1, indent=2))
+    print(f"\n--- Turn 1: {persona_a['name']} (Gemini) ---", flush=True)
+    content_a, usage_a = call_gemini_raw(sys_prompt_a, json.dumps(prompt_turn_1, indent=2))
     
     entry_1 = {
         "turn": 1,
         "timestamp": current_time_sim.strftime("%Y-%m-%d %H:%M"),
-        "sender": f"{persona_a['name']} (OpenAI)",
+        "sender": f"{persona_a['name']} (Gemini)",
         "recipient": f"{persona_b['name']} (Gemini)",
         "stage": content_a["dispatch_payload"]["current_stage"],
         "private_thought_process": content_a["private_thought_process"],
@@ -252,8 +222,8 @@ def main():
         sender_name = persona_a['name'] if is_a_turn else persona_b['name']
         receiver_name = persona_b['name'] if is_a_turn else persona_a['name']
         sender_sys_prompt = sys_prompt_a if is_a_turn else sys_prompt_b
-        model_label = "OpenAI" if is_a_turn else "Gemini"
-        call_fn = call_openai_raw if is_a_turn else call_gemini_raw
+        model_label = "Gemini gemini-3.8-flash"
+        call_fn = call_gemini_raw
 
         last_entry = turns[-1]
         last_dispatch = last_entry["dispatch_payload"]
@@ -371,4 +341,3 @@ def write_summary(code, reason, turns):
 
 if __name__ == "__main__":
     main()
-

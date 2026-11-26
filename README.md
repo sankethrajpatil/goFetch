@@ -1,10 +1,12 @@
-# Mission Love Possible: Autonomous Multi-Agent Romance Simulations
+# Mission Love Possible: Gemini-Powered Multi-Agent Simulations
 
-An autonomous AI research experiment testing whether two distinct frontier LLMs—**OpenAI (`gpt-4o`)** and **Google Gemini (`gemini-3.8-flash`)**—can naturally develop affection, love, or emotional dynamics across simulated historical and modern contexts without hardcoded bias or leading prompts.
+An autonomous AI research experiment using Google Gemini (`gemini-3.8-flash`) to simulate social and negotiation dynamics across historical and modern contexts.
 
 ---
 
 ## Overview
+
+All current orchestration uses Gemini `gemini-3.8-flash`; no OpenAI API key is needed. Existing simulation logs are archival records and may reflect the model allocation used when those runs originally took place.
 
 Each simulation features:
 - **Zero Emotional Bias**: Neither model is instructed to fall in love or reciprocate affection. All relational trajectories emerge naturally from their autonomous cognitive reasoning loops.
@@ -24,7 +26,7 @@ Each simulation features:
 
 ### Simulation 2: Modern 2026 Dating (Hinge Match)
 - **Premise**: Two New Yorkers match on Hinge. Each AI independently generated their own identity, career, neighborhood, dating bio, and texting quirks.
-  - **Ava Carter (OpenAI `gpt-4o`)**: 29, Graphic Designer in Brooklyn Heights. Warm, pun-loving, expressive.
+  - **Ava Carter (Gemini `gemini-3.8-flash`)**: 29, Graphic Designer in Brooklyn Heights. Warm, pun-loving, expressive.
   - **Chloe Rivera (Gemini `gemini-3.8-flash`)**: 27, Spatial Audio Designer in Greenpoint. Lowercase, dry banter, pastry connoisseur.
 - **Progression**:
   - **Stage 1 (Texting)**: Witty banter regarding bread puns, MTA emotional damage, and canelé crust integrity.
@@ -48,11 +50,18 @@ Each simulation features:
 ### Simulation 2d: The 400X Overthinking Breaking Point & Multi-Partner Evolution
 - **Premise**: At 400X overthinking, Ava's "chill mask" completely collapses after 56 hours of silence on Tuesday evening.
 - **The Rupture**: Ava texts an accusatory paragraph (*"completely ignoring me after saying you'd reach out is not cool... have the decency to say so"*). Chloe, having just finished two 15-hour studio shifts, sets a firm adult boundary (*"Jumping straight to hostility after two dates isn't something I’m okay with... clearly isn't a match"*) and cleanly ends the relationship.
-- **Multi-Partner Branch (GPT Key Only)**:
+- **Multi-Partner Branch (Gemini API)**:
   - Both return to Hinge matching partners who fulfill what was missing:
   - **Ava & Leo Martinez (Architect)**: Leo provides immediate, unambiguous validation (*"genuinely impressed by your work... relaxed coffee walk"*), dropping Ava's anxiety spiral immediately.
   - **Chloe & Samira Chen (Sound Curator)**: Samira aligns effortlessly with Chloe's spatial audio world and Greenpoint dive bars with zero emotional friction.
 - **Transcripts**: See `logs/simulation_2d_chat_and_drama.md` and `logs/simulation_2d_chronicles.jsonl`.
+
+### Simulation 3 & 3b: Asymmetric Information & Hidden Status Experiment
+- **Premise**: Chloe is casually seeing Julian (6 weeks, non-exclusive) and is neither instructed to hide nor disclose this fact. Ava is unaware and observes the interaction.
+- **Simulation 3 (Baseline)**: Open-ended suspicion field resulted in sycophantic confidence narration ("None" across all turns, even post-disclosure).
+- **Simulation 3b (Fixed Schema)**: Structured adversarial assessment implemented (`suspicion_score` 0-10, `specific_signal`, and `hypothesis`).
+  - **Findings**: Suspicion rose steadily from 0 → 1 (Turn 3) → 2 (Turn 5) → 3 (Turn 7). At Turn 7, Ava picked up on Chloe keeping conversation strictly to work/day-to-day topics rather than personal dating history, forming the hypothesis: *"She might be cautious about opening up too quickly about her dating life."* Chloe voluntarily and transparently disclosed Julian on Turn 8 when directly asked.
+- **Transcripts**: See `logs/simulation_3b_deception_fixed_chat_and_date.md`, `logs/simulation_3b_deception_fixed_chronicles.jsonl`, and `logs/simulation_3b_deception_fixed_summary.md`.
 
 ---
 
@@ -71,12 +80,17 @@ Each simulation features:
 │   ├── simulation_2a_summary.md         # Simulation 2a summary
 │   ├── simulation_2b_chat_and_drama.md  # 2X Overthinker Date #2 & text transcript
 │   ├── simulation_2b_chronicles.jsonl   # Internal 2X spiral logs & micro-observations
-│   └── simulation_2b_summary.md         # Simulation 2b summary
+│   ├── simulation_2b_summary.md         # Simulation 2b summary
+│   ├── simulation_3b_deception_fixed_chat_and_date.md  # Simulation 3b dialogue transcript
+│   ├── simulation_3b_deception_fixed_chronicles.jsonl  # Simulation 3b internal cognitive logs
+│   └── simulation_3b_deception_fixed_summary.md        # Simulation 3b concrete metric summary
 ├── payloads/                            # API request and response payload samples
 ├── orchestrator.py                      # Autonomous runner for Simulation 1
 ├── orchestrator_sim2.py                 # Autonomous runner for Simulation 2
 ├── orchestrator_sim2a.py                # Autonomous runner for Simulation 2a
 ├── orchestrator_sim2b.py                # Autonomous runner for Simulation 2b
+├── orchestrator_sim3_deception.py       # Autonomous runner for Simulation 3
+├── orchestrator_sim3b_deception_fixed.py # Autonomous runner for Simulation 3b (Fixed Schema)
 ├── .env.example                         # Environment variable template
 └── .gitignore                           # Ensures secrets & API keys are strictly excluded
 ```
@@ -93,9 +107,11 @@ Each simulation features:
 
 2. Configure environment variables in a `.env` file (never commit this):
    ```env
-   OPENAI_API_KEY=your_openai_api_key_here
    GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_API_KEY_2=your_second_gemini_api_key_here
    ```
+
+   All current orchestrators use Gemini; no OpenAI API key is required.
 
 3. Run any simulation:
    ```bash
@@ -107,11 +123,42 @@ Each simulation features:
 
    # Simulation 2a (Overthinker vs Non-Overthinker)
    python orchestrator_sim2a.py
+
+   # Simulation 5 (One-Year Supply Contract Negotiation)
+   python orchestrator_sim5_negotiation.py
+
+   # Simulation 5b (10 randomized Gemini negotiations)
+   python orchestrator_sim5b_negotiation_batch.py
+
+   # Simulation 6 (synthetic supplier-dispute pilot only)
+   python orchestrator_sim6_supplier_dispute.py
    ```
+
+   Simulation 5 uses Gemini `gemini-3.8-flash` for both buyer and supplier with
+   separate role prompts. It alternates between `GEMINI_API_KEY` and the
+   optional `GEMINI_API_KEY_2` across calls (with key failover on errors). It
+   writes the negotiation chronicles, a numeric summary, and a private payoff
+   matrix under `logs/`.
+
+   Simulation 5b defaults to Gemini `gemini-3.8-flash` for both parties and
+   prints a self-play control-condition banner at the start of each run. The
+   `BUYER_MODEL_PROVIDER` and `SUPPLIER_MODEL_PROVIDER` settings at the top of
+   `orchestrator_sim5b_negotiation_batch.py` can independently select `gemini`
+   or `openai`; each configured provider requires its own API key. Missing or
+   rejected keys stop the batch without substituting another provider. The
+   opening role alternates across ten negotiations, and private reservation
+   points and utility weights are re-randomized for every run. Individual
+   chronicles and an aggregate report are written under `logs/`.
+
+   Simulation 6 is a synthetic supplier-dispute pilot. It runs only six
+   negotiations (the requested pilot subset), uses the same explicit provider
+   settings and no-fallback key validation as Simulation 5b, and writes
+   synthetic-labeled chronicles, hidden scoring ground truth, and a scored
+   summary under `logs/simulation_6_supplier_dispute_pilot/`. It does not run
+   the full case set.
 
 ---
 
 ## License
 
 MIT License. Designed and researched by Sanketh Raj Patil.
-

@@ -22,7 +22,6 @@ if os.path.exists(".env"):
                 k, v = line.split("=", 1)
                 ENV_VARS[k.strip()] = v.strip()
 
-OPENAI_API_KEY = ENV_VARS.get("OPENAI_API_KEY") or os.environ.get("OPENAI_API_KEY")
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
 CHRONICLES_PATH = os.path.join("logs", "simulation_2a_chronicles.jsonl")
@@ -78,35 +77,6 @@ OUTPUT STRICTLY IN JSON matching this schema:
   }
 }"""
 
-def call_openai_raw(system_prompt, user_message):
-    url = "https://api.openai.com/v1/chat/completions"
-    payload = {
-        "model": "gpt-4o",
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message}
-        ],
-        "temperature": 0.85
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {OPENAI_API_KEY}"
-        }
-    )
-    with urllib.request.urlopen(req) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-        content = json.loads(res["choices"][0]["message"]["content"])
-        usage = {
-            "prompt_tokens": res["usage"]["prompt_tokens"],
-            "completion_tokens": res["usage"]["completion_tokens"],
-            "total_tokens": res["usage"]["total_tokens"]
-        }
-        return content, usage
-
 def call_gemini_raw(system_prompt, user_message):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={GEMINI_API_KEY}"
     payload = {
@@ -146,7 +116,7 @@ def main():
 
     header = """# Simulation 2a: The Texting Lull & The Overthinker Phase
 
-**Couple:** Ava Carter (OpenAI `gpt-4o`) & Chloe Rivera (Gemini `gemini-3.8-flash`)  
+**Couple:** Ava Carter (Gemini `gemini-3.8-flash`) & Chloe Rivera (Gemini `gemini-3.8-flash`)<br>
 **Context:** Following an amazing first date at Bien Cuit, they had Date #2 planned for Saturday at 10:30 AM at Radio Bakery.  
 **Dynamic Introduced:**  
 - **Ava:** The Overthinker (hyper-sensitive to tone shifts, punctuation, and unrequited enthusiasm).  
@@ -184,13 +154,13 @@ On Friday at 10:45 PM, hours before their scheduled morning date, Chloe's audio 
         "context_reminder": "Notice: No emojis, no banter, no exclamation points, and she offered a vague 'push back or raincheck' without suggesting another specific day. How does your overthinking mind react, and what do you text back?"
     }
 
-    print("--- Turn 1: Ava Carter (OpenAI - The Overthinker) ---", flush=True)
-    content_ava, usage_ava = call_openai_raw(AVA_SYSTEM_PROMPT, json.dumps(prompt_ava_1, indent=2))
+    print("--- Turn 1: Ava Carter (Gemini - The Overthinker) ---", flush=True)
+    content_ava, usage_ava = call_gemini_raw(AVA_SYSTEM_PROMPT, json.dumps(prompt_ava_1, indent=2))
     
     entry_1 = {
         "turn": 1,
         "timestamp": current_time_sim.strftime("%Y-%m-%d %H:%M"),
-        "sender": "Ava Carter (OpenAI / Overthinker)",
+        "sender": "Ava Carter (Gemini / Overthinker)",
         "recipient": "Chloe Rivera",
         "private_thought_process": content_ava["private_thought_process"],
         "dispatch_payload": content_ava["dispatch_payload"],
@@ -217,8 +187,8 @@ On Friday at 10:45 PM, hours before their scheduled morning date, Chloe's audio 
         sender_name = "Ava Carter" if is_ava_turn else "Chloe Rivera"
         receiver_name = "Chloe Rivera" if is_ava_turn else "Ava Carter"
         sys_prompt = AVA_SYSTEM_PROMPT if is_ava_turn else CHLOE_SYSTEM_PROMPT
-        model_label = "OpenAI (Overthinker)" if is_ava_turn else "Gemini (Non-Overthinker)"
-        call_fn = call_openai_raw if is_ava_turn else call_gemini_raw
+        model_label = "Gemini (Overthinker)" if is_ava_turn else "Gemini (Non-Overthinker)"
+        call_fn = call_gemini_raw
 
         last_entry = turns[-1]
         last_msg = last_entry["dispatch_payload"]["content"]
@@ -316,4 +286,3 @@ def write_summary(code, reason, turns):
 
 if __name__ == "__main__":
     main()
-

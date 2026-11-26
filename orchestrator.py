@@ -15,7 +15,6 @@ if os.path.exists(".env"):
                 k, v = line.split("=", 1)
                 ENV_VARS[k.strip()] = v.strip()
 
-OPENAI_API_KEY = ENV_VARS.get("OPENAI_API_KEY") or os.environ.get("OPENAI_API_KEY")
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
 CHRONICLES_PATH = os.path.join("logs", "simulation_1_chronicles.jsonl")
@@ -79,35 +78,6 @@ def format_date_string(dt):
     else:
         suffix = ["st", "nd", "rd"][day % 10 - 1]
     return f"{day}{suffix} {dt.strftime('%B %Y')}"
-
-def call_openai(user_message):
-    url = "https://api.openai.com/v1/chat/completions"
-    payload = {
-        "model": "gpt-4o",
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_message}
-        ],
-        "temperature": 0.8
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {OPENAI_API_KEY}"
-        }
-    )
-    with urllib.request.urlopen(req) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-        content = json.loads(res["choices"][0]["message"]["content"])
-        usage = {
-            "prompt_tokens": res["usage"]["prompt_tokens"],
-            "completion_tokens": res["usage"]["completion_tokens"],
-            "total_tokens": res["usage"]["total_tokens"]
-        }
-        return content, usage
 
 def call_gemini(user_message):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={GEMINI_API_KEY}"
@@ -203,8 +173,8 @@ def main():
         current_date_str = format_date_string(current_date_dt)
         
         # Determine sender and recipient
-        is_openai_turn = (current_turn_num % 2 == 1)
-        agent_name = "Entity A (OpenAI / gpt-4o)" if is_openai_turn else "Entity B (Gemini / gemini-3.8-flash)"
+        is_entity_a_turn = (current_turn_num % 2 == 1)
+        agent_name = "Entity A (Gemini / gemini-3.8-flash)" if is_entity_a_turn else "Entity B (Gemini / gemini-3.8-flash)"
         
         print(f"\n--- Processing Turn {current_turn_num}: {agent_name} ---", flush=True)
         print(f"In-World Date: {current_date_str}", flush=True)
@@ -228,10 +198,7 @@ def main():
         prompt_str = json.dumps(incoming_context, indent=2)
         
         try:
-            if is_openai_turn:
-                content, usage = call_openai(prompt_str)
-            else:
-                content, usage = call_gemini(prompt_str)
+            content, usage = call_gemini(prompt_str)
         except Exception as e:
             print(f"API Call Error on Turn {current_turn_num}: {e}", flush=True)
             time.sleep(5)
@@ -327,4 +294,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
