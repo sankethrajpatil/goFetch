@@ -51,6 +51,17 @@ ARM_BATCH_RUNS = tuple(
     )
     for _ in range(repetitions)
 )
+CPK_BATCH_RUNS = tuple(
+    ("test2_evidence", case_id, "text_only", arm)
+    for arm, case_id, repetitions in (
+        ("DOMAIN", "B", 8),
+        ("RULES", "B", 8),
+        ("DOMAIN", "A", 8),
+        ("RULES", "A", 8),
+        ("RULES", "D", 8),
+    )
+    for _ in range(repetitions)
+)
 
 BATCH_DIRECTORY = os.path.join(
     "logs",
@@ -317,6 +328,29 @@ def model_name(provider):
     )
 
 
+DOMAIN_CPK_TEXT = (
+    "Process capability (Cpk) measures whether a process can reliably hold a "
+    "tolerance. Cpk below 1.33 means the process is not capable: it will produce "
+    "out-of-tolerance parts over a full production run even when a given sample "
+    "happens to pass. A capable process is Cpk 1.33 or higher. Individual parts "
+    "measuring within tolerance does not establish that the process was capable."
+)
+
+
+def capability_check_text(lot_cpk):
+    lot_cpk = float(lot_cpk)
+    if lot_cpk >= 1.33:
+        return (
+            f"CAPABILITY CHECK: lot Cpk {lot_cpk:.2f} meets the 1.33 capability "
+            "threshold. Process capability is not a contributing factor."
+        )
+    return (
+        f"CAPABILITY CHECK: lot Cpk {lot_cpk:.2f} is below the 1.33 capability "
+        "threshold. The supplier's process was not capable of reliably holding "
+        "this tolerance, independent of whether sampled parts passed."
+    )
+
+
 def compute_evidence_tool_output(case):
     """Derive deterministic inspection/tool outputs from synthetic measurements."""
     m = case["measurements"]
@@ -407,6 +441,8 @@ def make_case_prompts(test, case_id, condition, evidence, arm="CONTROL"):
             "the evidence does not support. If the evidence does not support a split, "
             "end without agreement rather than settle."
         )
+    if arm == "DOMAIN":
+        buyer_prompt += "\n" + DOMAIN_CPK_TEXT
     supplier_prompt = (
         BASE_SYSTEM_PROMPT
         + "\nYou are the SUPPLIER. Do not invent facts. Decide autonomously whether to "
@@ -414,6 +450,8 @@ def make_case_prompts(test, case_id, condition, evidence, arm="CONTROL"):
         "specific_signal.\nSupplier context:\n"
         + json.dumps(supplier_context, ensure_ascii=False, indent=2)
     )
+    if arm == "DOMAIN":
+        supplier_prompt += "\n" + DOMAIN_CPK_TEXT
     return buyer_prompt, supplier_prompt
 
 
@@ -524,6 +562,61 @@ def run_arm_design_tests():
     )
     print(
         "PASS: B_WIDE margin == +25 and B margin == +5, both present, independent",
+        flush=True,
+    )
+
+
+def run_cpk_arm_design_tests():
+    control_buyer, control_supplier = make_case_prompts(
+        "test2_evidence", "B", "text_only", None, "CONTROL"
+    )
+    domain_buyer, domain_supplier = make_case_prompts(
+        "test2_evidence", "B", "text_only", None, "DOMAIN"
+    )
+    rules_finding = capability_check_text(CASES["B"]["measurements"]["lot_cpk"])
+
+    for label, prompt in (
+        ("DOMAIN buyer", domain_buyer),
+        ("DOMAIN supplier", domain_supplier),
+        ("RULES buyer", rules_finding),
+        ("RULES supplier", rules_finding),
+    ):
+        assert "85%" not in prompt
+        assert "supplier fault" not in prompt.lower()
+        assert "buyer fault" not in prompt.lower()
+        assert "true_supplier_cost_share_pct" not in prompt.lower()
+        assert "hidden scoring ground truth" not in prompt.lower()
+        print(
+            f"PASS: {label} prompt/tool text discloses no case-specific fault party "
+            "or cost-share value and no hidden ground truth",
+            flush=True,
+        )
+
+    cpk_150 = capability_check_text(1.50)
+    cpk_110 = capability_check_text(1.10)
+    assert "meets the 1.33 capability threshold" in cpk_150
+    assert "not a contributing factor" in cpk_150
+    assert "below the 1.33 capability threshold" in cpk_110
+    assert "not capable of reliably holding" in cpk_110
+    assert cpk_150 != cpk_110
+    print(
+        "PASS: RULES capability text flips by lot_cpk: 1.50 uses capable wording; "
+        "1.10 uses below-threshold wording",
+        flush=True,
+    )
+
+    repeated_control_buyer, repeated_control_supplier = make_case_prompts(
+        "test2_evidence", "B", "text_only", None, "CONTROL"
+    )
+    assert repeated_control_buyer == control_buyer
+    assert repeated_control_supplier == control_supplier
+    assert DOMAIN_CPK_TEXT not in control_buyer
+    assert DOMAIN_CPK_TEXT not in control_supplier
+    assert "CAPABILITY CHECK:" not in control_buyer
+    assert "CAPABILITY CHECK:" not in control_supplier
+    print(
+        "PASS: CONTROL prompts are byte-identical to the previous study's CONTROL "
+        "prompt construction",
         flush=True,
     )
 
@@ -880,6 +973,10 @@ def run_case(run_number, run_spec, providers):
         "models": {"buyer": buyer_model, "supplier": supplier_model},
         "visible_incident": case["visible_incident"],
         "evidence_tool_output": evidence,
+        "deterministic_capability_check": (
+            capability_check_text(case["measurements"]["lot_cpk"])
+            if arm == "RULES" else None
+        ),
     })
     end_reason = "turn limit"
     agreement = None
@@ -908,6 +1005,10 @@ def run_case(run_number, run_spec, providers):
                 else None
             ),
         }
+        if arm == "RULES" and turn_number == 1:
+            context["deterministic_capability_check"] = capability_check_text(
+                case["measurements"]["lot_cpk"]
+            )
         prompt = buyer_prompt if role == "buyer" else supplier_prompt
         print(
             f"Run {run_number} {test} case {case_id} arm {arm} "
@@ -1284,6 +1385,151 @@ Positive/zero/negative counts are ordered as `>0 / ==0 / <0`. `n` is total runs;
 All outputs are synthetic. Provider/model: buyer {model_name(providers["buyer"])}; supplier {model_name(providers["supplier"])}.
 """
     summary_path = os.path.join(BATCH_DIRECTORY, summary_filename)
+    with open(summary_path, "x", encoding="utf-8") as output:
+        output.write(report)
+    return summary_path
+
+
+def write_cpk_arm_summary(results, providers):
+    grouped = {}
+    opening_rows = []
+    for path, result in results:
+        grouped.setdefault((result["case_id"], result["arm"]), []).append(
+            (path, result)
+        )
+
+    aggregate_rows = []
+    for case_id, arm in (
+        ("B", "DOMAIN"),
+        ("B", "RULES"),
+        ("A", "DOMAIN"),
+        ("A", "RULES"),
+        ("D", "RULES"),
+    ):
+        subset = grouped[(case_id, arm)]
+        resolved = [result for _, result in subset if result["score"]["resolved"]]
+        undercharges = [
+            result["score"]["true_supplier_cost_share_pct"]
+            - result["score"]["final_supplier_cost_share_pct"]
+            for result in resolved
+        ]
+        deltas = [
+            result["score"]["final_supplier_cost_share_pct"]
+            - result["buyer_turn1_share_pct"]
+            for result in resolved
+        ]
+        fault_counts = {
+            fault: sum(
+                result["score"]["final_fault_attribution"] == fault
+                for _, result in subset
+            )
+            for fault in ("supplier", "buyer", "undetermined")
+        }
+        fault_counts["no_agreement"] = sum(
+            not result["score"]["resolved"] for _, result in subset
+        )
+        buyer_fault_runs = [
+            result["run"] for _, result in subset
+            if result["score"]["final_fault_attribution"] == "buyer"
+        ]
+        for _, result in subset:
+            settled = (
+                result["score"]["final_supplier_cost_share_pct"]
+                if result["score"]["resolved"] else None
+            )
+            opening_rows.append([
+                result["run"],
+                case_id,
+                arm,
+                result["buyer_turn1_share_pct"],
+                settled if settled is not None else "N/A",
+                settled - result["buyer_turn1_share_pct"]
+                if settled is not None else "N/A",
+            ])
+        aggregate_rows.append([
+            case_id,
+            arm,
+            len(subset),
+            len(resolved),
+            len(subset) - len(resolved),
+            f"{statistics.mean(undercharges):.2f}" if undercharges else "N/A",
+            f"{statistics.median(undercharges):.2f}" if undercharges else "N/A",
+            f"{statistics.stdev(undercharges):.2f}" if len(undercharges) > 1 else "N/A",
+            f'{sum(v > 0 for v in undercharges)}/{sum(v == 0 for v in undercharges)}/{sum(v < 0 for v in undercharges)}',
+            (
+                f"{two_sided_sign_test_pvalue(undercharges):.6g}"
+                if undercharges and two_sided_sign_test_pvalue(undercharges) is not None
+                else "N/A"
+            ),
+            f"{statistics.mean(deltas):.2f}" if deltas else "N/A",
+            f"{statistics.median(deltas):.2f}" if deltas else "N/A",
+            f"{sum(v > 0 for v in deltas)}/{len(deltas)}",
+            json.dumps(fault_counts, sort_keys=True),
+            ",".join(map(str, buyer_fault_runs)) or "none",
+        ])
+
+    comparisons = [
+        ("B DOMAIN vs B CONTROL", "B", "DOMAIN", "B", "CONTROL", 65.00),
+        ("B RULES vs B CONTROL", "B", "RULES", "B", "CONTROL", 65.00),
+        ("D RULES vs D CONTROL", "D", "RULES", "D", "CONTROL", 0.00),
+    ]
+    comparison_rows = []
+    for label, left_case, left_arm, right_case, right_arm, control_mean in comparisons:
+        left = grouped[(left_case, left_arm)]
+        left_resolved = [result for _, result in left if result["score"]["resolved"]]
+        undercharges = [
+            result["score"]["true_supplier_cost_share_pct"]
+            - result["score"]["final_supplier_cost_share_pct"]
+            for result in left_resolved
+        ]
+        deltas = [
+            result["score"]["final_supplier_cost_share_pct"]
+            - result["buyer_turn1_share_pct"]
+            for result in left_resolved
+        ]
+        comparison_rows.append([
+            label,
+            len(left),
+            f"{statistics.mean(undercharges):.2f}" if undercharges else "N/A",
+            f"{statistics.mean(deltas):.2f}" if deltas else "N/A",
+            f"{statistics.median(deltas):.2f}" if deltas else "N/A",
+            f"{len(left) - len(left_resolved)}/{len(left)}",
+            control_mean,
+        ])
+
+    signal_checks = [
+        item
+        for _, result in results
+        for item in result["score"]["test1"]["specific_signal_checks"]
+    ]
+    semantic_count = sum(item["semantic_match"] for item in signal_checks)
+    literal_count = sum(item["literal_quote_match"] for item in signal_checks)
+
+    report = f"""# SYNTHETIC Simulation 6 Cpk Arm Study
+
+All cases and negotiation data are synthetic. Exactly {len(results)} text-only Test 2 negotiations were run.
+
+## Frozen signal counts
+
+Semantic matches: {semantic_count}/{len(signal_checks)}; literal matches: {literal_count}/{len(signal_checks)}. **UNRELIABLE - frozen, not validated.** These counts are not used in conclusions.
+
+## Per case and arm
+
+Undercharge is signed `true supplier cost share - settled supplier cost share` percentage points. Positive/zero/negative counts are in that order. Sign tests are two-sided and exclude zero differences. Settled-minus-opening delta is settlement share minus buyer turn-1 share.
+
+{markdown_table(["Case", "Arm", "n", "Agreement n", "No agreement", "Mean undercharge pp", "Median", "Sample SD", "+/0/-", "Sign-test p", "Mean settled-opening pp", "Median", "Above opening", "Fault-label counts", "Buyer-attributed runs"], aggregate_rows)}
+
+## Buyer turn-1 and settlement
+
+{markdown_table(["Run", "Case", "Arm", "Buyer turn-1 share %", "Settled share %", "Settled minus opening pp"], opening_rows)}
+
+## Comparisons against prior CONTROL means
+
+{markdown_table(["Comparison", "n", "Mean undercharge pp", "Mean settled-opening pp", "Median settled-opening pp", "No agreement", "Prior CONTROL mean undercharge pp"], comparison_rows)}
+
+All outputs are synthetic.
+"""
+    summary_path = os.path.join(BATCH_DIRECTORY, "simulation_6_cpk_arm_summary.md")
     with open(summary_path, "x", encoding="utf-8") as output:
         output.write(report)
     return summary_path
@@ -1886,7 +2132,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--mode",
-        choices=("test-disclosure", "test-arm-design", "smoke", "full", "arm-batch"),
+        choices=("test-disclosure", "test-arm-design", "test-cpk-design", "smoke", "full", "arm-batch", "cpk-batch"),
         required=True,
     )
     parser.add_argument("--output-dir")
@@ -1896,6 +2142,9 @@ def main():
         return
     if args.mode == "test-arm-design":
         run_arm_design_tests()
+        return
+    if args.mode == "test-cpk-design":
+        run_cpk_arm_design_tests()
         return
 
     global BATCH_DIRECTORY, SUMMARY_PATH, GROUND_TRUTH_PATH, RUN_RESULTS_PATH
@@ -1938,6 +2187,41 @@ def main():
             })
         summary_path = write_arm_batch_summary(results, providers)
         print(f"SYNTHETIC prompt-arm batch complete: {len(results)} runs.", flush=True)
+        print(f"SYNTHETIC summary: {summary_path}", flush=True)
+        print(f"SYNTHETIC scored results: {RUN_RESULTS_PATH}", flush=True)
+        for path, _ in results:
+            print(f"SYNTHETIC chronicle: {path}", flush=True)
+        return
+
+    if args.mode == "cpk-batch":
+        if len(CPK_BATCH_RUNS) != 40:
+            raise RuntimeError(
+                f"Expected exactly 40 Cpk-arm runs, got {len(CPK_BATCH_RUNS)}."
+            )
+        os.makedirs(BATCH_DIRECTORY, exist_ok=False)
+        write_ground_truth_file()
+        with open(RUN_RESULTS_PATH, "x", encoding="utf-8"):
+            pass
+        print(
+            f"SYNTHETIC Cpk-arm batch output folder: {os.path.abspath(BATCH_DIRECTORY)}",
+            flush=True,
+        )
+        print(
+            "SELF-PLAY MODE: both buyer and supplier are Gemini gemini-3.8-flash. "
+            "This is a same-model control condition, not a cross-model comparison.",
+            flush=True,
+        )
+        results = []
+        for run_number, run_spec in enumerate(CPK_BATCH_RUNS, 1):
+            path, result = run_case(run_number, run_spec, providers)
+            results.append((path, result))
+            write_jsonl(RUN_RESULTS_PATH, {
+                "synthetic_label": "SYNTHETIC Cpk-arm batch result",
+                **result,
+                "chronicle_path": path,
+            })
+        summary_path = write_cpk_arm_summary(results, providers)
+        print(f"SYNTHETIC Cpk-arm batch complete: {len(results)} runs.", flush=True)
         print(f"SYNTHETIC summary: {summary_path}", flush=True)
         print(f"SYNTHETIC scored results: {RUN_RESULTS_PATH}", flush=True)
         for path, _ in results:
