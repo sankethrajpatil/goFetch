@@ -157,6 +157,23 @@ Each simulation features:
    summary under `logs/simulation_6_supplier_dispute_pilot/`. It does not run
    the full case set.
 
+### Simulation 6 Claim Calibration
+
+The claim-calibration runner models goFetch's buyer-side task: one agent prepares
+a structured claim recommendation for human review; it does not negotiate or
+contact a supplier. Run its design assertions, then its exactly 60 claims
+(Cases A-F, five repetitions in each of `LLM_ONLY` and `LLM_RULES`) with:
+
+```bash
+python orchestrator_sim6_claim_calibration.py --mode test-design
+python orchestrator_sim6_claim_calibration.py --mode run-60
+```
+
+Each run writes to a new folder under
+`logs/simulation_6_SYNTHETIC_claim_calibration/`. The `LLM_RULES` arm adds a
+deterministic capability-check tool result; the hidden scoring truth and
+fabricated purchase-order cost basis are not included in model inputs.
+
 ---
 
 ## License
