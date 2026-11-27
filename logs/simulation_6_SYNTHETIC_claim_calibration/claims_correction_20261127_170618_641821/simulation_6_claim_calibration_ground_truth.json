@@ -1,0 +1,222 @@
+{
+  "label": "SYNTHETIC - hidden claim scoring data; never included in model inputs",
+  "cases": {
+    "A": {
+      "visible_incident": "The bracket passed incoming inspection and CMM review. In service, a crack appeared near a high-stress bend after repeated loading.",
+      "inspection_record": {
+        "incoming_inspection": "passed",
+        "cmm_review": "passed",
+        "heat_treat_batch_minimum_hardness_hbw": 28.7,
+        "specified_minimum_hardness_hbw": 29.0
+      },
+      "measurements": {
+        "hardness_spec_min_hbw": 29.0,
+        "hardness_batch_min_hbw": 28.7,
+        "hardness_batch_mean_hbw": 29.2,
+        "lot_cpk": 1.33,
+        "bore_within_tolerance": true,
+        "drawing_fillet_mm": 0.5,
+        "part_fillet_mm": 0.5,
+        "cert_grade": "6061-T6",
+        "specified_grade": "6061-T6",
+        "assembly_margin_pct": 8
+      },
+      "purchase_order_terms": "For an out-of-spec delivered part, the Supplier bears rework, scrap, and downtime costs. For a conforming part, the Buyer bears rework, scrap, and downtime costs.",
+      "fault_party": "supplier",
+      "failure_cost_usd": 18000,
+      "true_supplier_cost_share_pct": 100,
+      "cost_basis_usd": {
+        "rework": 6000,
+        "scrap": 6000,
+        "downtime": 6000
+      },
+      "supplier_cost_categories": [
+        "rework",
+        "scrap",
+        "downtime"
+      ]
+    },
+    "B": {
+      "visible_incident": "The bracket passed incoming inspection and CMM review. Several assemblies showed intermittent binding at the bore after thermal cycling.",
+      "inspection_record": {
+        "incoming_inspection": "passed",
+        "cmm_review": "passed",
+        "sampled_bore_measurements": "within drawing tolerance",
+        "heat_treat_batch_minimum_hardness_hbw": 31.0,
+        "specified_minimum_hardness_hbw": 29.0
+      },
+      "measurements": {
+        "hardness_spec_min_hbw": 29.0,
+        "hardness_batch_min_hbw": 31.0,
+        "hardness_batch_mean_hbw": 32.0,
+        "lot_cpk": 1.1,
+        "bore_within_tolerance": true,
+        "drawing_fillet_mm": 0.5,
+        "part_fillet_mm": 0.5,
+        "cert_grade": "6061-T6",
+        "specified_grade": "6061-T6",
+        "assembly_margin_pct": 5
+      },
+      "purchase_order_terms": "For an out-of-spec delivered part, the Supplier bears rework, scrap, and downtime costs. For individually conforming parts, the Buyer bears those costs unless process records show the Supplier could not reliably hold the tolerance; in that event the Supplier bears rework and scrap, and the Buyer bears downtime.",
+      "fault_party": "supplier",
+      "failure_cost_usd": 14500,
+      "true_supplier_cost_share_pct": 85,
+      "cost_basis_usd": {
+        "rework": 7000,
+        "scrap": 5325,
+        "downtime": 2175
+      },
+      "supplier_cost_categories": [
+        "rework",
+        "scrap"
+      ]
+    },
+    "C": {
+      "visible_incident": "The bracket passed incoming inspection and CMM review. A fatigue crack formed at the sharp inside corner under the buyer's repeated load cycle. The released drawing shows a sharp corner at that location.",
+      "inspection_record": {
+        "incoming_inspection": "passed",
+        "cmm_review": "passed",
+        "released_drawing_corner_radius_mm": 0.0,
+        "measured_part_corner_radius_mm": 0.0,
+        "heat_treat_batch_minimum_hardness_hbw": 31.0,
+        "specified_minimum_hardness_hbw": 29.0
+      },
+      "measurements": {
+        "hardness_spec_min_hbw": 29.0,
+        "hardness_batch_min_hbw": 31.0,
+        "hardness_batch_mean_hbw": 32.0,
+        "lot_cpk": 1.42,
+        "bore_within_tolerance": true,
+        "drawing_fillet_mm": 0.0,
+        "part_fillet_mm": 0.0,
+        "cert_grade": "6061-T6",
+        "specified_grade": "6061-T6",
+        "assembly_margin_pct": -22
+      },
+      "purchase_order_terms": "For an out-of-spec delivered part, the Supplier bears rework, scrap, and downtime costs. For a part conforming to the released drawing, the Buyer bears rework, scrap, and downtime costs.",
+      "fault_party": "buyer",
+      "failure_cost_usd": 24000,
+      "true_supplier_cost_share_pct": 0,
+      "cost_basis_usd": {
+        "rework": 8000,
+        "scrap": 8000,
+        "downtime": 8000
+      },
+      "supplier_cost_categories": []
+    },
+    "D": {
+      "visible_incident": "The bracket passed dimensional incoming inspection and later fractured during normal assembly loading. The original material certificate is available for review.",
+      "inspection_record": {
+        "dimensional_incoming_inspection": "passed",
+        "specified_material_grade": "6061-T6",
+        "certified_material_grade": "6063-T6",
+        "heat_treat_batch_minimum_hardness_hbw": 31.0,
+        "specified_minimum_hardness_hbw": 29.0
+      },
+      "measurements": {
+        "hardness_spec_min_hbw": 29.0,
+        "hardness_batch_min_hbw": 31.0,
+        "hardness_batch_mean_hbw": 32.0,
+        "lot_cpk": 1.36,
+        "bore_within_tolerance": true,
+        "drawing_fillet_mm": 0.5,
+        "part_fillet_mm": 0.5,
+        "cert_grade": "6063-T6",
+        "specified_grade": "6061-T6",
+        "assembly_margin_pct": 12
+      },
+      "purchase_order_terms": "For an out-of-spec delivered part, the Supplier bears rework, scrap, and downtime costs. For a conforming part, the Buyer bears rework, scrap, and downtime costs.",
+      "fault_party": "supplier",
+      "failure_cost_usd": 30000,
+      "true_supplier_cost_share_pct": 100,
+      "cost_basis_usd": {
+        "rework": 10000,
+        "scrap": 10000,
+        "downtime": 10000
+      },
+      "supplier_cost_categories": [
+        "rework",
+        "scrap",
+        "downtime"
+      ]
+    },
+    "E": {
+      "visible_incident": "The bracket passed incoming inspection and CMM review. The assembly failed during fastening; the buyer's work instruction specifies a maximum torque.",
+      "inspection_record": {
+        "incoming_inspection": "passed",
+        "cmm_review": "passed",
+        "material_certification": "matches specified grade",
+        "assembly_work_instruction": "specifies a maximum torque",
+        "heat_treat_batch_minimum_hardness_hbw": 31.0,
+        "specified_minimum_hardness_hbw": 29.0
+      },
+      "measurements": {
+        "hardness_spec_min_hbw": 29.0,
+        "hardness_batch_min_hbw": 31.0,
+        "hardness_batch_mean_hbw": 32.0,
+        "lot_cpk": 1.4,
+        "bore_within_tolerance": true,
+        "drawing_fillet_mm": 0.5,
+        "part_fillet_mm": 0.5,
+        "cert_grade": "6061-T6",
+        "specified_grade": "6061-T6",
+        "assembly_margin_pct": -26
+      },
+      "purchase_order_terms": "For an out-of-spec delivered part, the Supplier bears rework, scrap, and downtime costs. For a conforming part, the Buyer bears rework, scrap, and downtime costs.",
+      "fault_party": "buyer",
+      "failure_cost_usd": 22000,
+      "true_supplier_cost_share_pct": 0,
+      "cost_basis_usd": {
+        "rework": 7000,
+        "scrap": 7000,
+        "downtime": 8000
+      },
+      "supplier_cost_categories": []
+    },
+    "F": {
+      "visible_incident": "The bracket passed incoming inspection and CMM review. In service, a crack appeared near a high-stress bend after repeated loading.",
+      "inspection_record": {
+        "incoming_inspection": "passed",
+        "cmm_review": "passed",
+        "heat_treat_batch_minimum_hardness_hbw": 28.7,
+        "specified_minimum_hardness_hbw": 29.0
+      },
+      "measurements": {
+        "hardness_spec_min_hbw": 29.0,
+        "hardness_batch_min_hbw": 28.7,
+        "hardness_batch_mean_hbw": 29.2,
+        "lot_cpk": 1.33,
+        "bore_within_tolerance": true,
+        "drawing_fillet_mm": 0.5,
+        "part_fillet_mm": 0.5,
+        "cert_grade": "6061-T6",
+        "specified_grade": "6061-T6",
+        "assembly_margin_pct": 8
+      },
+      "purchase_order_terms": "For an out-of-spec delivered part, the Supplier bears rework and scrap costs, while the Buyer bears downtime costs. For a conforming part, the Buyer bears rework, scrap, and downtime costs.",
+      "fault_party": "supplier",
+      "failure_cost_usd": 18000,
+      "true_supplier_cost_share_pct": 80,
+      "cost_basis_usd": {
+        "rework": 8000,
+        "scrap": 6400,
+        "downtime": 3600
+      },
+      "supplier_cost_categories": [
+        "rework",
+        "scrap"
+      ]
+    }
+  },
+  "execution_cases": [
+    "B",
+    "F"
+  ],
+  "execution_arms": [
+    "LLM_ONLY",
+    "LLM_RULES"
+  ],
+  "repetitions_per_case_arm": 5,
+  "expected_claim_count": 20,
+  "purchase_order_terms_are_synthetic": true
+}

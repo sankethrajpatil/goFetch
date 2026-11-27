@@ -173,6 +173,9 @@ Each run writes to a new folder under
 `logs/simulation_6_SYNTHETIC_claim_calibration/`. The `LLM_RULES` arm adds a
 deterministic capability-check tool result; the hidden scoring truth and
 fabricated purchase-order cost basis are not included in model inputs.
+For the B/F calibration correction, `--mode run-20` runs only five repetitions
+per case and arm. A null claimed share is valid only when the agent recommends
+a claim, escalates, and supplies an escalation reason.
 
 ---
 

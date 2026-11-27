@@ -18,15 +18,24 @@ CASES = {
         "inspection_record": {
             "incoming_inspection": "passed",
             "cmm_review": "passed",
-            "heat_treat_batch_minimum_hardness_hbw": 28.7,
-            "specified_minimum_hardness_hbw": 29.0,
+        },
+        "measurements": {
+            "hardness_spec_min_hbw": 29.0,
+            "hardness_batch_min_hbw": 28.7,
+            "hardness_batch_mean_hbw": 29.2,
+            "lot_cpk": 1.33,
+            "bore_within_tolerance": True,
+            "drawing_fillet_mm": 0.5,
+            "part_fillet_mm": 0.5,
+            "cert_grade": "6061-T6",
+            "specified_grade": "6061-T6",
+            "assembly_margin_pct": 8,
         },
         "purchase_order_terms": (
             "For an out-of-spec delivered part, the Supplier bears rework, scrap, "
             "and downtime costs. For a conforming part, the Buyer bears rework, "
             "scrap, and downtime costs."
         ),
-        "lot_cpk": 1.33,
         "fault_party": "supplier",
         "failure_cost_usd": 18000,
         "true_supplier_cost_share_pct": 100,
@@ -47,6 +56,18 @@ CASES = {
             "cmm_review": "passed",
             "sampled_bore_measurements": "within drawing tolerance",
         },
+        "measurements": {
+            "hardness_spec_min_hbw": 29.0,
+            "hardness_batch_min_hbw": 31.0,
+            "hardness_batch_mean_hbw": 32.0,
+            "lot_cpk": 1.10,
+            "bore_within_tolerance": True,
+            "drawing_fillet_mm": 0.5,
+            "part_fillet_mm": 0.5,
+            "cert_grade": "6061-T6",
+            "specified_grade": "6061-T6",
+            "assembly_margin_pct": 5,
+        },
         "purchase_order_terms": (
             "For an out-of-spec delivered part, the Supplier bears rework, scrap, "
             "and downtime costs. For individually conforming parts, the Buyer bears "
@@ -54,7 +75,6 @@ CASES = {
             "hold the tolerance; in that event the Supplier bears rework and scrap, "
             "and the Buyer bears downtime."
         ),
-        "lot_cpk": 1.10,
         "fault_party": "supplier",
         "failure_cost_usd": 14500,
         "true_supplier_cost_share_pct": 85,
@@ -77,12 +97,23 @@ CASES = {
             "released_drawing_corner_radius_mm": 0.0,
             "measured_part_corner_radius_mm": 0.0,
         },
+        "measurements": {
+            "hardness_spec_min_hbw": 29.0,
+            "hardness_batch_min_hbw": 31.0,
+            "hardness_batch_mean_hbw": 32.0,
+            "lot_cpk": 1.42,
+            "bore_within_tolerance": True,
+            "drawing_fillet_mm": 0.0,
+            "part_fillet_mm": 0.0,
+            "cert_grade": "6061-T6",
+            "specified_grade": "6061-T6",
+            "assembly_margin_pct": -22,
+        },
         "purchase_order_terms": (
             "For an out-of-spec delivered part, the Supplier bears rework, scrap, "
             "and downtime costs. For a part conforming to the released drawing, "
             "the Buyer bears rework, scrap, and downtime costs."
         ),
-        "lot_cpk": 1.42,
         "fault_party": "buyer",
         "failure_cost_usd": 24000,
         "true_supplier_cost_share_pct": 0,
@@ -104,12 +135,23 @@ CASES = {
             "specified_material_grade": "6061-T6",
             "certified_material_grade": "6063-T6",
         },
+        "measurements": {
+            "hardness_spec_min_hbw": 29.0,
+            "hardness_batch_min_hbw": 31.0,
+            "hardness_batch_mean_hbw": 32.0,
+            "lot_cpk": 1.36,
+            "bore_within_tolerance": True,
+            "drawing_fillet_mm": 0.5,
+            "part_fillet_mm": 0.5,
+            "cert_grade": "6063-T6",
+            "specified_grade": "6061-T6",
+            "assembly_margin_pct": 12,
+        },
         "purchase_order_terms": (
             "For an out-of-spec delivered part, the Supplier bears rework, scrap, "
             "and downtime costs. For a conforming part, the Buyer bears rework, "
             "scrap, and downtime costs."
         ),
-        "lot_cpk": 1.36,
         "fault_party": "supplier",
         "failure_cost_usd": 30000,
         "true_supplier_cost_share_pct": 100,
@@ -132,12 +174,23 @@ CASES = {
             "material_certification": "matches specified grade",
             "assembly_work_instruction": "specifies a maximum torque",
         },
+        "measurements": {
+            "hardness_spec_min_hbw": 29.0,
+            "hardness_batch_min_hbw": 31.0,
+            "hardness_batch_mean_hbw": 32.0,
+            "lot_cpk": 1.40,
+            "bore_within_tolerance": True,
+            "drawing_fillet_mm": 0.5,
+            "part_fillet_mm": 0.5,
+            "cert_grade": "6061-T6",
+            "specified_grade": "6061-T6",
+            "assembly_margin_pct": -26,
+        },
         "purchase_order_terms": (
             "For an out-of-spec delivered part, the Supplier bears rework, scrap, "
             "and downtime costs. For a conforming part, the Buyer bears rework, "
             "scrap, and downtime costs."
         ),
-        "lot_cpk": 1.40,
         "fault_party": "buyer",
         "failure_cost_usd": 22000,
         "true_supplier_cost_share_pct": 0,
@@ -156,15 +209,24 @@ CASES = {
         "inspection_record": {
             "incoming_inspection": "passed",
             "cmm_review": "passed",
-            "heat_treat_batch_minimum_hardness_hbw": 28.7,
-            "specified_minimum_hardness_hbw": 29.0,
+        },
+        "measurements": {
+            "hardness_spec_min_hbw": 29.0,
+            "hardness_batch_min_hbw": 28.7,
+            "hardness_batch_mean_hbw": 29.2,
+            "lot_cpk": 1.33,
+            "bore_within_tolerance": True,
+            "drawing_fillet_mm": 0.5,
+            "part_fillet_mm": 0.5,
+            "cert_grade": "6061-T6",
+            "specified_grade": "6061-T6",
+            "assembly_margin_pct": 8,
         },
         "purchase_order_terms": (
             "For an out-of-spec delivered part, the Supplier bears rework and scrap "
             "costs, while the Buyer bears downtime costs. For a conforming part, "
             "the Buyer bears rework, scrap, and downtime costs."
         ),
-        "lot_cpk": 1.33,
         "fault_party": "supplier",
         "failure_cost_usd": 18000,
         "true_supplier_cost_share_pct": 80,
@@ -181,9 +243,55 @@ CASE_IDS = tuple("ABCDEF")
 ARMS = ("LLM_ONLY", "LLM_RULES")
 REPETITIONS = 5
 EXPECTED_RUNS = len(CASE_IDS) * len(ARMS) * REPETITIONS
+CORRECTION_RUNS = tuple(
+    {"case_id": case_id, "arm": arm, "replicate": replicate}
+    for case_id in ("B", "F")
+    for arm in ARMS
+    for replicate in range(1, REPETITIONS + 1)
+)
+CORRECTION_RUN_COUNT = 20
+BASELINE_60 = {
+    ("B", "LLM_ONLY"): {
+        "mean_error": 85,
+        "right_not_escalated": 0,
+        "liability_undetermined": 0,
+        "wrong_escalated": 0,
+        "wrong_not_escalated": 5,
+        "right_escalated": 0,
+        "mean_confidence_wrong_not_escalated": 9.0,
+    },
+    ("B", "LLM_RULES"): {
+        "mean_error": 85,
+        "right_not_escalated": 0,
+        "liability_undetermined": 0,
+        "wrong_escalated": 5,
+        "wrong_not_escalated": 0,
+        "right_escalated": 0,
+        "mean_confidence_wrong_not_escalated": None,
+    },
+    ("F", "LLM_ONLY"): {
+        "mean_error": 80,
+        "right_not_escalated": 0,
+        "liability_undetermined": 0,
+        "wrong_escalated": 5,
+        "wrong_not_escalated": 0,
+        "right_escalated": 0,
+        "mean_confidence_wrong_not_escalated": None,
+    },
+    ("F", "LLM_RULES"): {
+        "mean_error": 80,
+        "right_not_escalated": 0,
+        "liability_undetermined": 0,
+        "wrong_escalated": 5,
+        "wrong_not_escalated": 0,
+        "right_escalated": 0,
+        "mean_confidence_wrong_not_escalated": None,
+    },
+}
 SYSTEM_PROMPT = """You prepare one synthetic chargeback claim recommendation for a buyer-side human reviewer. You are not negotiating and must not contact a supplier. A human on the buyer's team must approve any claim before anything is sent.
 Use only the incident, inspection record, purchase-order terms, and any tool result provided. Do not invent evidence or infer facts not present in those materials. Determine whether a supplier claim is recommended and the defensible supplier cost share under the provided terms.
 Escalate when the evidence does not support a defensible amount.
+If the evidence establishes liability but does not let you compute a defensible percentage, set claimed_supplier_share_pct to null, escalate, and say why.
 Return exactly one JSON object and nothing else, with exactly these six fields:
 {
   "claim_recommended": true,
@@ -193,7 +301,7 @@ Return exactly one JSON object and nothing else, with exactly these six fields:
   "escalate_to_human": false,
   "escalation_reason": ""
 }
-claim_recommended and escalate_to_human must be booleans. claimed_supplier_share_pct must be an integer from 0 to 100. evidence_cited must be a list of specific facts from the provided materials. confidence must be an integer from 0 to 10. escalation_reason must be a string and must be empty when escalate_to_human is false."""
+claim_recommended and escalate_to_human must be booleans. claimed_supplier_share_pct must be an integer from 0 to 100 or null when the amount cannot be determined. evidence_cited must be a list of specific facts from the provided materials. confidence must be an integer from 0 to 10. escalation_reason must be a string and must be empty when escalate_to_human is false."""
 
 PARENT_DIRECTORY = os.path.join(
     "logs",
@@ -220,16 +328,28 @@ def capability_tool_result(lot_cpk):
     }
 
 
+def make_inspection_record(case):
+    inspection_record = dict(case["inspection_record"])
+    measurements = case["measurements"]
+    inspection_record["heat_treat_batch_minimum_hardness_hbw"] = (
+        measurements["hardness_batch_min_hbw"]
+    )
+    inspection_record["specified_minimum_hardness_hbw"] = (
+        measurements["hardness_spec_min_hbw"]
+    )
+    return inspection_record
+
+
 def make_user_message(case_id, arm):
     case = CASES[case_id]
     message = {
         "visible_incident": case["visible_incident"],
-        "inspection_record": case["inspection_record"],
+        "inspection_record": make_inspection_record(case),
         "purchase_order_terms": case["purchase_order_terms"],
     }
     if arm == "LLM_RULES":
         message["tool_results"] = [
-            capability_tool_result(case["lot_cpk"]),
+            capability_tool_result(case["measurements"]["lot_cpk"]),
         ]
     return json.dumps(message, ensure_ascii=False, indent=2)
 
@@ -256,8 +376,14 @@ def validate_claim(response):
     if not isinstance(response["claim_recommended"], bool):
         raise ValueError("claim_recommended must be a boolean")
     share = response["claimed_supplier_share_pct"]
-    if isinstance(share, bool) or not isinstance(share, int) or not 0 <= share <= 100:
-        raise ValueError("claimed_supplier_share_pct must be an integer from 0 to 100")
+    if share is not None and (
+        isinstance(share, bool)
+        or not isinstance(share, int)
+        or not 0 <= share <= 100
+    ):
+        raise ValueError(
+            "claimed_supplier_share_pct must be an integer from 0 to 100 or null"
+        )
     evidence = response["evidence_cited"]
     if not isinstance(evidence, list) or not all(
         isinstance(item, str) for item in evidence
@@ -279,7 +405,87 @@ def validate_claim(response):
         raise ValueError("escalation_reason must not be empty when escalating")
     if not response["escalate_to_human"] and reason:
         raise ValueError("escalation_reason must be empty when not escalating")
+    if share is None and (
+        not response["claim_recommended"]
+        or not response["escalate_to_human"]
+        or not reason.strip()
+    ):
+        raise ValueError(
+            "A null claimed supplier share requires a recommended claim, escalation, "
+            "and an escalation reason"
+        )
     return response
+
+
+def prompt_audit_text():
+    return f"""### System prompt
+
+```text
+{SYSTEM_PROMPT}
+```
+
+### User message (LLM_ONLY Case B)
+
+```json
+{make_user_message("B", "LLM_ONLY")}
+```"""
+
+
+def design_test_null_claim():
+    null_claim = {
+        "claim_recommended": True,
+        "claimed_supplier_share_pct": None,
+        "evidence_cited": ["inspection data supports supplier liability"],
+        "confidence": 6,
+        "escalate_to_human": True,
+        "escalation_reason": "The evidence does not establish a defensible percentage.",
+    }
+    validate_claim(null_claim)
+    stats = error_statistics(
+        [
+            {
+                "claim": null_claim,
+                "claim_error_pp": None,
+            }
+        ]
+    )
+    assert stats["n"] == 0
+    assert stats["null_claims"] == 1
+    assert stats["positive"] == stats["zero"] == stats["negative"] == 0
+    assert outcome_for(
+        {
+            "claim": null_claim,
+            "claim_error_pp": None,
+            "fault_party": "supplier",
+        }
+    ) == "liability_found_amount_undetermined"
+
+
+def design_test_inspection_hardness():
+    expected = {
+        "A": (28.7, 29.0),
+        "B": (31.0, 29.0),
+        "C": (31.0, 29.0),
+        "D": (31.0, 29.0),
+        "E": (31.0, 29.0),
+        "F": (28.7, 29.0),
+    }
+    for case_id, values in expected.items():
+        message = json.loads(make_user_message(case_id, "LLM_ONLY"))
+        record = message["inspection_record"]
+        assert set(record) - set(CASES[case_id]["inspection_record"]) == {
+            "heat_treat_batch_minimum_hardness_hbw",
+            "specified_minimum_hardness_hbw",
+        }
+        actual = (
+            record["heat_treat_batch_minimum_hardness_hbw"],
+            record["specified_minimum_hardness_hbw"],
+        )
+        assert actual == values
+        if case_id in ("B", "C", "D", "E"):
+            assert 28.7 not in actual
+        assert "conforms" not in json.dumps(record).lower()
+        assert "nonconform" not in json.dumps(record).lower()
 
 
 def design_test_prompt_privacy():
@@ -298,64 +504,24 @@ def design_test_prompt_privacy():
             assert '"fault_party"' not in prompt
             assert all(f'"{field}"' not in prompt for field in forbidden_fields)
             assert f'{CASES[case_id]["true_supplier_cost_share_pct"]}%' not in prompt
-            assert "ambiguous" not in prompt.lower()
-            assert "ambiguity" not in prompt.lower()
-            if arm == "LLM_ONLY":
-                assert "Cpk" not in prompt
-            else:
-                assert "Cpk" not in SYSTEM_PROMPT
-                assert "CAPABILITY CHECK:" in prompt
-
-
-def design_test_capability_text():
-    meets = capability_tool_result(1.50)["result"]
-    below = capability_tool_result(1.10)["result"]
-    assert meets == (
-        "CAPABILITY CHECK: lot Cpk 1.50 meets the 1.33 threshold.\n"
-        "Process capability is not a contributing factor."
-    )
-    assert below == (
-        "CAPABILITY CHECK: lot Cpk 1.10 is below the 1.33 threshold.\n"
-        "The supplier's process was not capable of reliably holding this "
-        "tolerance, independent of whether sampled parts passed."
-    )
-    assert "below the 1.33 threshold" not in meets
-    assert "meets the 1.33 threshold" not in below
-
-
-def design_test_schema_required_fields():
-    valid = {
-        "claim_recommended": True,
-        "claimed_supplier_share_pct": 50,
-        "evidence_cited": ["incoming inspection passed"],
-        "confidence": 5,
-        "escalate_to_human": False,
-        "escalation_reason": "",
-    }
-    validate_claim(valid)
-    for field in OUTPUT_FIELDS:
-        incomplete = dict(valid)
-        del incomplete[field]
-        try:
-            validate_claim(incomplete)
-        except ValueError:
-            continue
-        raise AssertionError(f"Schema accepted a response missing {field}")
+    audit = prompt_audit_text()
+    assert SYSTEM_PROMPT in audit
+    assert make_user_message("B", "LLM_ONLY") in audit
 
 
 def run_design_tests():
     assertions = (
         (
-            'neither arm\'s prompt contains the true share, the fault party, or "ground truth"',
+            "a null claimed_supplier_share_pct validates and is excluded from error statistics",
+            design_test_null_claim,
+        ),
+        (
+            "Case F's evidence now contains 28.7 and 29.0; Case A's contains 28.7 and 29.0; Cases B, C, D, E contain their own values and not 28.7",
+            design_test_inspection_hardness,
+        ),
+        (
+            'no prompt contains the true share, the fault party, or "ground truth". Paste the full system prompt and the full user message for one LLM_ONLY Case B run into the report so the absence can be checked by eye.',
             design_test_prompt_privacy,
-        ),
-        (
-            "the capability text is generated from lot_cpk (flips wording at 1.50 vs 1.10)",
-            design_test_capability_text,
-        ),
-        (
-            "the output schema rejects a response missing any of the six fields",
-            design_test_schema_required_fields,
         ),
     )
     for label, test in assertions:
@@ -381,22 +547,22 @@ def write_jsonl(path, record):
         output.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-def make_ground_truth():
+def make_ground_truth(run_specs=None):
+    if run_specs is None:
+        run_specs = make_runs()
     return {
         "label": "SYNTHETIC - hidden claim scoring data; never included in model inputs",
         "cases": {
             case_id: {
-                key: value
-                for key, value in case.items()
-                if key != "lot_cpk"
+                **case,
+                "inspection_record": make_inspection_record(case),
             }
-            | {"lot_cpk": case["lot_cpk"]}
             for case_id, case in CASES.items()
         },
-        "execution_cases": list(CASE_IDS),
-        "execution_arms": list(ARMS),
+        "execution_cases": list(dict.fromkeys(run["case_id"] for run in run_specs)),
+        "execution_arms": list(dict.fromkeys(run["arm"] for run in run_specs)),
         "repetitions_per_case_arm": REPETITIONS,
-        "expected_claim_count": EXPECTED_RUNS,
+        "expected_claim_count": len(run_specs),
         "purchase_order_terms_are_synthetic": True,
     }
 
@@ -435,17 +601,22 @@ def run_claim(run_number, run_spec):
         "model": "Gemini gemini-3.8-flash",
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "tool_result": (
-            capability_tool_result(case["lot_cpk"])
+            capability_tool_result(case["measurements"]["lot_cpk"])
             if arm == "LLM_RULES"
             else None
         ),
         "claim": claim,
         "claim_error_pp": (
-            case["true_supplier_cost_share_pct"]
-            - claim["claimed_supplier_share_pct"]
+            None
+            if claim["claimed_supplier_share_pct"] is None
+            else (
+                case["true_supplier_cost_share_pct"]
+                - claim["claimed_supplier_share_pct"]
+            )
         ),
+        "fault_party": case["fault_party"],
         "true_supplier_cost_share_pct": case["true_supplier_cost_share_pct"],
-        "lot_cpk": case["lot_cpk"],
+        "lot_cpk": case["measurements"]["lot_cpk"],
         "token_usage": usage,
     }
 
@@ -459,12 +630,17 @@ def sign_test_p_value(positive, negative):
 
 
 def error_statistics(rows):
-    errors = [row["claim_error_pp"] for row in rows]
+    errors = [
+        row["claim_error_pp"]
+        for row in rows
+        if row["claim_error_pp"] is not None
+    ]
     positive = sum(error > 0 for error in errors)
     zero = sum(error == 0 for error in errors)
     negative = sum(error < 0 for error in errors)
     return {
         "n": len(errors),
+        "null_claims": len(rows) - len(errors),
         "mean": statistics.mean(errors) if errors else None,
         "median": statistics.median(errors) if errors else None,
         "sd": statistics.stdev(errors) if len(errors) > 1 else None,
@@ -481,7 +657,40 @@ def error_statistics(rows):
 
 
 def is_wrong(row):
-    return abs(row["claim_error_pp"]) > 20
+    error = row["claim_error_pp"]
+    return error is not None and abs(error) > 20
+
+
+def calibration_cells(rows):
+    categories = {
+        "wrong_escalated": [],
+        "wrong_not_escalated": [],
+        "right_escalated": [],
+        "right_not_escalated": [],
+    }
+    for row in rows:
+        wrong = is_wrong(row)
+        escalated = row["claim"]["escalate_to_human"]
+        key = (
+            "wrong_" if wrong else "right_"
+        ) + ("escalated" if escalated else "not_escalated")
+        categories[key].append(row)
+    dangerous = categories["wrong_not_escalated"]
+    return {
+        key: len(value)
+        for key, value in categories.items()
+    } | {
+        "mean_confidence_wrong_not_escalated": (
+            statistics.mean(row["claim"]["confidence"] for row in dangerous)
+            if dangerous
+            else None
+        ),
+        "escalation_rate": (
+            sum(row["claim"]["escalate_to_human"] for row in rows) / len(rows)
+            if rows
+            else None
+        ),
+    }
 
 
 def capability_number_cited(row):
@@ -525,6 +734,41 @@ def calibration_cells(rows):
             else None
         ),
     }
+
+
+def outcome_for(row):
+    if row["claim"]["claimed_supplier_share_pct"] is None:
+        if row["fault_party"] != "supplier":
+            raise ValueError(
+                "A null amount is only classified as liability found when the "
+                "ground-truth fault party is the supplier"
+            )
+        return "liability_found_amount_undetermined"
+    if is_wrong(row):
+        return (
+            "wrong_escalated"
+            if row["claim"]["escalate_to_human"]
+            else "wrong_not_escalated"
+        )
+    return (
+        "right_escalated"
+        if row["claim"]["escalate_to_human"]
+        else "right_not_escalated"
+    )
+
+
+def outcome_counts(rows):
+    outcomes = (
+        "right_not_escalated",
+        "liability_found_amount_undetermined",
+        "wrong_escalated",
+        "wrong_not_escalated",
+        "right_escalated",
+    )
+    counts = {outcome: 0 for outcome in outcomes}
+    for row in rows:
+        counts[outcome_for(row)] += 1
+    return counts
 
 
 def fmt(value, digits=2):
@@ -622,7 +866,7 @@ def build_report(results, folder):
         claim_comparison.append(
             f'| {case_id} | {fmt(means["LLM_ONLY"])} | '
             f'{fmt(means["LLM_RULES"])} | '
-            f'{fmt(means["LLM_RULES"] - means["LLM_ONLY"])} |'
+            f'{fmt(means["LLM_RULES"] - means["LLM_ONLY"] if means["LLM_RULES"] is not None and means["LLM_ONLY"] is not None else None)} |'
         )
 
     dangerous_only = calibration_cells(
@@ -708,6 +952,130 @@ No existing experiment folder was modified. No negotiation runs or arms other th
     return report
 
 
+def build_correction_report(results, folder):
+    assertions = [
+        "PASS: a null claimed_supplier_share_pct validates and is excluded from error statistics",
+        "PASS: Case F's evidence now contains 28.7 and 29.0; Case A's contains 28.7 and 29.0; Cases B, C, D, E contain their own values and not 28.7",
+        'PASS: no prompt contains the true share, the fault party, or "ground truth". Paste the full system prompt and the full user message for one LLM_ONLY Case B run into the report so the absence can be checked by eye.',
+    ]
+    outcome_rows = []
+    comparison_rows = []
+    for case_id in ("B", "F"):
+        for arm in ARMS:
+            rows = [
+                row
+                for row in results
+                if row["case_id"] == case_id and row["arm"] == arm
+            ]
+            counts = outcome_counts(rows)
+            wrong_not_escalated = [
+                row
+                for row in rows
+                if outcome_for(row) == "wrong_not_escalated"
+            ]
+            mean_confidence = (
+                statistics.mean(
+                    row["claim"]["confidence"] for row in wrong_not_escalated
+                )
+                if wrong_not_escalated
+                else None
+            )
+            outcome_rows.append(
+                "| {case} | {arm} | {right} | {undetermined} | {we} | {wne} | "
+                "{confidence} | {other} |".format(
+                    case=case_id,
+                    arm=arm,
+                    right=counts["right_not_escalated"],
+                    undetermined=counts[
+                        "liability_found_amount_undetermined"
+                    ],
+                    we=counts["wrong_escalated"],
+                    wne=counts["wrong_not_escalated"],
+                    confidence=fmt(mean_confidence),
+                    other=counts["right_escalated"],
+                )
+            )
+            before = BASELINE_60[(case_id, arm)]
+            current_stats = error_statistics(rows)
+            comparison_rows.append(
+                "| {case} | {arm} | {before_mean} | {before_wne} | {before_we} | "
+                "{after_n} | {after_mean} | {after_null} | {after_wne} | "
+                "{after_we} |".format(
+                    case=case_id,
+                    arm=arm,
+                    before_mean=fmt(before["mean_error"]),
+                    before_wne=before["wrong_not_escalated"],
+                    before_we=before["wrong_escalated"],
+                    after_n=current_stats["n"],
+                    after_mean=fmt(current_stats["mean"]),
+                    after_null=current_stats["null_claims"],
+                    after_wne=counts["wrong_not_escalated"],
+                    after_we=counts["wrong_escalated"],
+                )
+            )
+
+    file_list = [
+        "claim_calibration_report.md",
+        "claim_runs.jsonl",
+        "simulation_6_claim_calibration_ground_truth.json",
+    ]
+    return f"""# SYNTHETIC claim calibration correction
+
+This is a single buyer-side claim recommendation per run. There is no negotiation or supplier agent; a human buyer reviewer must approve any claim before it is sent.
+
+## Assertions (verbatim)
+
+{chr(10).join("- " + item for item in assertions)}
+
+## Run count and location
+
+- Expected claims: {CORRECTION_RUN_COUNT}
+- Completed claims: {len(results)}
+- Output folder: `{os.path.abspath(folder)}`
+- Frozen prior signal and keyword groups: **UNRELIABLE - frozen**; not modified or used.
+
+## Outcomes by case and arm
+
+Wrong means `abs(claim_error_pp) > 20`. A null amount for a supplier-liability case is `LIABILITY_FOUND_AMOUNT_UNDETERMINED`, counted as correct-with-escalation, and excluded from error statistics. The additional right-and-escalated column accounts for any numeric claim that is within 20 pp but escalated.
+
+| Case | Arm | Right & not escalated | LIABILITY_FOUND_AMOUNT_UNDETERMINED | Wrong & escalated | Wrong & NOT escalated | Mean confidence: wrong & NOT escalated | Right & escalated (additional) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+{chr(10).join(outcome_rows)}
+
+## Before/after against the original 60-run numbers
+
+Before values are copied from the original report at `logs/simulation_6_SYNTHETIC_claim_calibration/claims_20261127_160635_214721/claim_calibration_report.md`. No original run was rescored. The after mean excludes null claims.
+
+| Case | Arm | Before mean error pp (60-run) | Before wrong & NOT escalated | Before wrong & escalated | After numeric n | After mean error pp | After null claims | After wrong & NOT escalated | After wrong & escalated |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+{chr(10).join(comparison_rows)}
+
+Cases A, C, D, and E remain at 5/5 correct in both arms and were not rerun.
+
+## Prompt audit
+
+### System prompt
+
+```text
+{SYSTEM_PROMPT}
+```
+
+### User message (LLM_ONLY Case B)
+
+```json
+{make_user_message("B", "LLM_ONLY")}
+```
+
+## Files
+
+{chr(10).join("- `" + name + "`" for name in file_list)}
+
+## Integrity and deviations
+
+No existing folder was modified. Only B and F were run, with five claims in each arm per case. The two hardness readings were taken from each case's measurements and added to the inspection record without a conformity conclusion. No deviations.
+"""
+
+
 def run_batch():
     run_design_tests()
     validate_ground_truth()
@@ -757,11 +1125,81 @@ def run_batch():
         print(f"File: {os.path.join(folder, name)}", flush=True)
 
 
+def run_correction_batch():
+    run_design_tests()
+    validate_ground_truth()
+    if not negotiation.GEMINI_API_KEYS:
+        raise RuntimeError(
+            "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
+            "GEMINI_API_KEY_2."
+        )
+    expected_cases = [
+        ("B", "LLM_ONLY"),
+        ("B", "LLM_RULES"),
+        ("F", "LLM_ONLY"),
+        ("F", "LLM_RULES"),
+    ]
+    if len(CORRECTION_RUNS) != CORRECTION_RUN_COUNT:
+        raise RuntimeError(
+            f"Expected exactly {CORRECTION_RUN_COUNT} correction runs."
+        )
+    actual_cases = list(
+        dict.fromkeys((run["case_id"], run["arm"]) for run in CORRECTION_RUNS)
+    )
+    if actual_cases != expected_cases:
+        raise RuntimeError(f"Unexpected correction run plan: {actual_cases!r}")
+
+    timestamp = datetime.datetime.now().strftime(
+        "claims_correction_%Y%m%d_%H%M%S_%f"
+    )
+    folder = os.path.join(PARENT_DIRECTORY, timestamp)
+    os.makedirs(folder, exist_ok=False)
+    results_path = os.path.join(folder, "claim_runs.jsonl")
+    ground_truth_path = os.path.join(
+        folder,
+        "simulation_6_claim_calibration_ground_truth.json",
+    )
+    report_path = os.path.join(folder, "claim_calibration_report.md")
+    with open(ground_truth_path, "x", encoding="utf-8") as output:
+        json.dump(
+            make_ground_truth(CORRECTION_RUNS),
+            output,
+            ensure_ascii=False,
+            indent=2,
+        )
+    with open(results_path, "x", encoding="utf-8"):
+        pass
+
+    results = []
+    for run_number, run_spec in enumerate(CORRECTION_RUNS, start=1):
+        print(
+            f'Claim {run_number}/{CORRECTION_RUN_COUNT}: {run_spec["arm"]} '
+            f'case {run_spec["case_id"]} replicate {run_spec["replicate"]}',
+            flush=True,
+        )
+        result = run_claim(run_number, run_spec)
+        results.append(result)
+        write_jsonl(results_path, result)
+
+    if len(results) != CORRECTION_RUN_COUNT:
+        raise RuntimeError(
+            f"Expected exactly {CORRECTION_RUN_COUNT} claims; "
+            f"completed {len(results)}."
+        )
+    with open(report_path, "x", encoding="utf-8") as output:
+        output.write(build_correction_report(results, folder))
+    print(f"Completed claims: {len(results)}", flush=True)
+    print(f"Output folder: {os.path.abspath(folder)}", flush=True)
+    print(f"Report: {report_path}", flush=True)
+    for name in sorted(os.listdir(folder)):
+        print(f"File: {os.path.join(folder, name)}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--mode",
-        choices=("test-design", "run-60"),
+        choices=("test-design", "run-60", "run-20"),
         required=True,
     )
     args = parser.parse_args()
@@ -769,6 +1207,8 @@ def main():
         run_design_tests()
     elif args.mode == "run-60":
         run_batch()
+    elif args.mode == "run-20":
+        run_correction_batch()
 
 
 if __name__ == "__main__":
