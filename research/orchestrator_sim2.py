@@ -3,6 +3,12 @@ import sys
 import json
 import time
 import datetime
+
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
 import llm_providers
 
 # Ensure UTF-8 console output for emojis
@@ -13,8 +19,9 @@ if sys.stderr.encoding != 'utf-8':
 
 # Load environment variables from .env
 ENV_VARS = {}
-if os.path.exists(".env"):
-    with open(".env", "r", encoding="utf-8") as f:
+ENV_PATH = os.path.join(REPO_ROOT, ".env")
+if os.path.exists(ENV_PATH):
+    with open(ENV_PATH, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -23,11 +30,11 @@ if os.path.exists(".env"):
 
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
-CHRONICLES_PATH = os.path.join("logs", "simulation_2_chronicles.jsonl")
-TRANSCRIPT_PATH = os.path.join("logs", "simulation_2_chat_and_dates.md")
-SUMMARY_PATH = os.path.join("logs", "simulation_2_summary.md")
+CHRONICLES_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2_chronicles.jsonl")
+TRANSCRIPT_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2_chat_and_dates.md")
+SUMMARY_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2_summary.md")
 
-os.makedirs("logs", exist_ok=True)
+os.makedirs(os.path.join(REPO_ROOT, "logs"), exist_ok=True)
 
 PERSONA_PROMPT = """You are participating in an autonomous dating simulation set in modern-day 2026.
 Two people have just swiped right on each other on a dating app (like Hinge/Tinder).
@@ -316,4 +323,5 @@ def write_summary(code, reason, turns):
     print("Summary written successfully.", flush=True)
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()

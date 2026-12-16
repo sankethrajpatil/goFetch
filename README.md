@@ -51,6 +51,7 @@ Content-Type: application/json
 │   └── sample_case.json
 ├── research/
 │   ├── __init__.py
+│   ├── _bootstrap.py
 │   ├── orchestrator.py
 │   ├── orchestrator_sim1_control.py
 │   ├── orchestrator_sim2.py

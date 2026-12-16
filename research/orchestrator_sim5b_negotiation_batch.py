@@ -5,17 +5,27 @@ import random
 import statistics
 import time
 
-import orchestrator_sim5_negotiation as negotiation
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
+from research import orchestrator_sim5_negotiation as negotiation
 import llm_providers
 
 
 RUN_COUNT = 10
 RUNS_DIRECTORY = os.path.join(
+    REPO_ROOT,
     "logs",
     "simulation_5b_negotiation_runs",
     datetime.datetime.now().strftime("batch_%Y%m%d_%H%M%S_%f"),
 )
-AGGREGATE_PATH = os.path.join("logs", "simulation_5b_negotiation_aggregate_results.md")
+AGGREGATE_PATH = os.path.join(
+    REPO_ROOT,
+    "logs",
+    "simulation_5b_negotiation_aggregate_results.md",
+)
 BUYER_MODEL_PROVIDER = "gemini"
 SUPPLIER_MODEL_PROVIDER = "gemini"
 GEMINI_MODEL = "gemini-3.8-flash"
@@ -612,4 +622,5 @@ def main():
 
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()

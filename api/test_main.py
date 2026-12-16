@@ -463,7 +463,7 @@ def test_unknown_case_cannot_be_read_or_approved(client):
 
 
 def test_api_import_does_not_load_simulation_dotenv_module():
-    assert "orchestrator_sim5_negotiation" not in sys.modules
+    assert "research.orchestrator_sim5_negotiation" not in sys.modules
 
 
 def test_claim_model_provider_reads_environment_and_defaults(monkeypatch):
@@ -504,7 +504,7 @@ def configure_claim_llm(monkeypatch, provider, openai_key=None, gemini_keys=None
 
     monkeypatch.setitem(
         sys.modules,
-        "orchestrator_sim5_negotiation",
+        "research.orchestrator_sim5_negotiation",
         SimpleNamespace(
             OPENAI_API_KEY=openai_key,
             GEMINI_API_KEYS=gemini_keys or [],

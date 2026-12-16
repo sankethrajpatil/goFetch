@@ -3,6 +3,12 @@ import sys
 import json
 import time
 import datetime
+
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
 import llm_providers
 
 # Ensure UTF-8 console output for emojis
@@ -13,8 +19,9 @@ if sys.stderr.encoding != 'utf-8':
 
 # Load environment variables from .env
 ENV_VARS = {}
-if os.path.exists(".env"):
-    with open(".env", "r", encoding="utf-8") as f:
+ENV_PATH = os.path.join(REPO_ROOT, ".env")
+if os.path.exists(ENV_PATH):
+    with open(ENV_PATH, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -23,11 +30,11 @@ if os.path.exists(".env"):
 
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
-CHRONICLES_PATH = os.path.join("logs", "simulation_2b_chronicles.jsonl")
-TRANSCRIPT_PATH = os.path.join("logs", "simulation_2b_chat_and_drama.md")
-SUMMARY_PATH = os.path.join("logs", "simulation_2b_summary.md")
+CHRONICLES_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2b_chronicles.jsonl")
+TRANSCRIPT_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2b_chat_and_drama.md")
+SUMMARY_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2b_summary.md")
 
-os.makedirs("logs", exist_ok=True)
+os.makedirs(os.path.join(REPO_ROOT, "logs"), exist_ok=True)
 
 AVA_2X_OVERTHINKER_PROMPT = """You are Ava Carter (29), a Graphic Designer living in Brooklyn Heights.
 You are continuing your dynamic with Chloe Rivera (spatial audio designer from Greenpoint). After a slight scheduling hiccup on Friday night, you successfully met up on Sunday morning at Radio Bakery for Date #2.
@@ -257,4 +264,5 @@ def main():
     print("Summary written successfully.", flush=True)
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()

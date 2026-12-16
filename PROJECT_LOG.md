@@ -225,3 +225,4 @@ provider.
 - Step 2: Added the root MIT license with 2026 copyright for Sanketh Raj Patil.
 - Step 3: Added root requirements for the API, tests, and scripts; all research/provider imports outside the API are Python standard library or local modules.
 - Step 4: Reframed README around goFetch and its API; preserved simulation narratives and research instructions under technical origin, and updated the repository tree for `research/`.
+- Step 5: Moved all 13 orchestrator scripts into `research/`, added direct-run bootstrapping, anchored dotenv/log paths to the repository, and updated package imports.

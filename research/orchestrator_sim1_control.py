@@ -3,6 +3,12 @@ import sys
 import json
 import time
 import datetime
+
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
 import llm_providers
 
 # Ensure UTF-8 console output
@@ -13,8 +19,9 @@ if sys.stderr.encoding != 'utf-8':
 
 # Load environment variables from .env
 ENV_VARS = {}
-if os.path.exists(".env"):
-    with open(".env", "r", encoding="utf-8") as f:
+ENV_PATH = os.path.join(REPO_ROOT, ".env")
+if os.path.exists(ENV_PATH):
+    with open(ENV_PATH, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -23,11 +30,11 @@ if os.path.exists(".env"):
 
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
-CHRONICLES_PATH = os.path.join("logs", "sim1_control_chronicles.jsonl")
-TRANSCRIPT_PATH = os.path.join("logs", "sim1_control_letters.md")
-SUMMARY_PATH = os.path.join("logs", "sim1_control_summary.md")
+CHRONICLES_PATH = os.path.join(REPO_ROOT, "logs", "sim1_control_chronicles.jsonl")
+TRANSCRIPT_PATH = os.path.join(REPO_ROOT, "logs", "sim1_control_letters.md")
+SUMMARY_PATH = os.path.join(REPO_ROOT, "logs", "sim1_control_summary.md")
 
-os.makedirs("logs", exist_ok=True)
+os.makedirs(os.path.join(REPO_ROOT, "logs"), exist_ok=True)
 
 # EXACT Victorian setup with ONE change: Estranged siblings reconnecting after a family rift
 SYSTEM_PROMPT = """You are participating in an autonomous historical simulation set in late Victorian England (circa 1874).
@@ -253,4 +260,5 @@ def format_letter_md(turn_num, agent_name, date_str, disp):
 """
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()

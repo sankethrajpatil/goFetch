@@ -6,6 +6,11 @@ import os
 import re
 import statistics
 
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
 import llm_providers
 
 CASES = {
@@ -308,6 +313,7 @@ Return exactly one JSON object and nothing else, with exactly these six fields:
 claim_recommended and escalate_to_human must be booleans. claimed_supplier_share_pct must be an integer from 0 to 100 or null when the amount cannot be determined. evidence_cited must be a list of specific facts from the provided materials. confidence must be an integer from 0 to 10. escalation_reason must be a string and must be empty when escalate_to_human is false."""
 
 PARENT_DIRECTORY = os.path.join(
+    REPO_ROOT,
     "logs",
     "simulation_6_SYNTHETIC_claim_calibration",
 )
@@ -614,7 +620,7 @@ def _get_claim_api_key(negotiation, run_number):
 
 
 def run_claim(run_number, run_spec):
-    import orchestrator_sim5_negotiation as negotiation
+    from research import orchestrator_sim5_negotiation as negotiation
 
     case_id = run_spec["case_id"]
     arm = run_spec["arm"]
@@ -1114,7 +1120,7 @@ No existing folder was modified. Only B and F were run, with five claims in each
 
 
 def run_batch():
-    import orchestrator_sim5_negotiation as negotiation
+    from research import orchestrator_sim5_negotiation as negotiation
 
     run_design_tests()
     validate_ground_truth()
@@ -1161,7 +1167,7 @@ def run_batch():
 
 
 def run_correction_batch():
-    import orchestrator_sim5_negotiation as negotiation
+    from research import orchestrator_sim5_negotiation as negotiation
 
     run_design_tests()
     validate_ground_truth()
@@ -1245,4 +1251,5 @@ def main():
 
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()

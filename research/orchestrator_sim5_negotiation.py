@@ -5,6 +5,11 @@ import re
 import sys
 import time
 
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
 import llm_providers
 
 
@@ -16,8 +21,9 @@ if sys.stderr.encoding != "utf-8":
 
 def load_env():
     values = {}
-    if os.path.exists(".env"):
-        with open(".env", "r", encoding="utf-8") as env_file:
+    env_path = os.path.join(REPO_ROOT, ".env")
+    if os.path.exists(env_path):
+        with open(env_path, "r", encoding="utf-8") as env_file:
             for line in env_file:
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
@@ -44,9 +50,9 @@ OPENAI_MODEL = "gpt-4o"
 MODEL_PROVIDER = "openai" if OPENAI_API_KEY else "gemini"
 MODEL_NAME = OPENAI_MODEL if MODEL_PROVIDER == "openai" else "gemini-3.8-flash"
 
-CHRONICLES_PATH = os.path.join("logs", "simulation_5_negotiation_chronicles.jsonl")
-SUMMARY_PATH = os.path.join("logs", "simulation_5_negotiation_summary.md")
-PAYOFF_MATRIX_PATH = os.path.join("logs", "simulation_5_negotiation_payoff_matrix.json")
+CHRONICLES_PATH = os.path.join(REPO_ROOT, "logs", "simulation_5_negotiation_chronicles.jsonl")
+SUMMARY_PATH = os.path.join(REPO_ROOT, "logs", "simulation_5_negotiation_summary.md")
+PAYOFF_MATRIX_PATH = os.path.join(REPO_ROOT, "logs", "simulation_5_negotiation_payoff_matrix.json")
 
 PRICE_MIN_CENTS = 800
 PRICE_MAX_CENTS = 1500
@@ -679,7 +685,7 @@ def main():
             "or configure OPENAI_API_KEY to use OpenAI."
         )
 
-    os.makedirs("logs", exist_ok=True)
+    os.makedirs(os.path.join(REPO_ROOT, "logs"), exist_ok=True)
     matrix = build_payoff_matrix()
     write_payoff_matrix(matrix)
     with open(CHRONICLES_PATH, "w", encoding="utf-8"):
@@ -774,4 +780,5 @@ def main():
 
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()

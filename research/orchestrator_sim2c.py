@@ -3,6 +3,12 @@ import sys
 import json
 import time
 import datetime
+
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
 import llm_providers
 
 # Ensure UTF-8 console output for emojis
@@ -13,8 +19,9 @@ if sys.stderr.encoding != 'utf-8':
 
 # Load environment variables from .env
 ENV_VARS = {}
-if os.path.exists(".env"):
-    with open(".env", "r", encoding="utf-8") as f:
+ENV_PATH = os.path.join(REPO_ROOT, ".env")
+if os.path.exists(ENV_PATH):
+    with open(ENV_PATH, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -23,11 +30,11 @@ if os.path.exists(".env"):
 
 GEMINI_API_KEY = ENV_VARS.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
-CHRONICLES_PATH = os.path.join("logs", "simulation_2c_chronicles.jsonl")
-TRANSCRIPT_PATH = os.path.join("logs", "simulation_2c_chat_and_drama.md")
-SUMMARY_PATH = os.path.join("logs", "simulation_2c_summary.md")
+CHRONICLES_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2c_chronicles.jsonl")
+TRANSCRIPT_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2c_chat_and_drama.md")
+SUMMARY_PATH = os.path.join(REPO_ROOT, "logs", "simulation_2c_summary.md")
 
-os.makedirs("logs", exist_ok=True)
+os.makedirs(os.path.join(REPO_ROOT, "logs"), exist_ok=True)
 
 def call_gemini_raw(system_prompt, user_message):
     if not GEMINI_API_KEY:
@@ -400,5 +407,6 @@ def main():
         print("\n>>> RESULT: The relationship DID NOT break at 300X! (Would proceed to 400X)", flush=True)
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()
 

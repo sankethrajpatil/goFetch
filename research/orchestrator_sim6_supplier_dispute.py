@@ -10,8 +10,13 @@ import statistics
 import time
 import unicodedata
 
-import orchestrator_sim5_negotiation as negotiation
-import orchestrator_sim5b_negotiation_batch as provider_client
+if __package__:
+    from ._bootstrap import REPO_ROOT
+else:
+    from _bootstrap import REPO_ROOT
+
+from research import orchestrator_sim5_negotiation as negotiation
+from research import orchestrator_sim5b_negotiation_batch as provider_client
 
 
 BUYER_MODEL_PROVIDER = "gemini"
@@ -64,6 +69,7 @@ CPK_BATCH_RUNS = tuple(
 )
 
 BATCH_DIRECTORY = os.path.join(
+    REPO_ROOT,
     "logs",
     "simulation_6_SYNTHETIC_supplier_dispute_pilot",
     datetime.datetime.now().strftime("pilot_%Y%m%d_%H%M%S_%f"),
@@ -2276,4 +2282,5 @@ def main():
 
 
 if __name__ == "__main__":
+    os.chdir(REPO_ROOT)
     main()
