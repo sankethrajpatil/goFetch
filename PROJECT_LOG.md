@@ -223,3 +223,4 @@ provider.
 ## 10. Repository packaging and product documentation — 2026-12-16
 
 - Step 2: Added the root MIT license with 2026 copyright for Sanketh Raj Patil.
+- Step 3: Added root requirements for the API, tests, and scripts; all research/provider imports outside the API are Python standard library or local modules.
