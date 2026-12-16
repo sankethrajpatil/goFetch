@@ -227,3 +227,7 @@ provider.
 - Step 4: Reframed README around goFetch and its API; preserved simulation narratives and research instructions under technical origin, and updated the repository tree for `research/`.
 - Step 5: Moved all 13 orchestrator scripts into `research/`, added direct-run bootstrapping, anchored dotenv/log paths to the repository, and updated imports and documentation paths.
 - Step 6: Added an explicitly synthetic sample case request body and linked it from the README API section.
+
+## 11. README OpenAI model references — 2026-12-16
+
+- Updated the Simulation 5 documentation to identify `gpt-5.5-pro` and its Responses API background polling.

@@ -159,8 +159,9 @@ Each simulation features:
    OPENAI_API_KEY=your_openai_api_key_here
    ```
 
-   Simulation 5 uses OpenAI `gpt-4o` when `OPENAI_API_KEY` is configured
-   (it also accepts `OPEN_AI_API_KEY`); otherwise it uses Gemini.
+   Simulation 5 uses OpenAI `gpt-5.5-pro` through the Responses API with background
+   polling when `OPENAI_API_KEY` is configured (it also accepts `OPEN_AI_API_KEY`);
+   otherwise it uses Gemini.
 
 3. Run a research simulation from the repository root:
    ```bash
@@ -184,8 +185,9 @@ Each simulation features:
    ```
 
    Simulation 5 uses the selected model for both buyer and supplier with
-   separate role prompts. It uses OpenAI `gpt-4o` when an OpenAI key is
-   configured; otherwise it uses Gemini `gemini-3.8-flash`, alternating between
+   separate role prompts. It uses OpenAI `gpt-5.5-pro` through the Responses API
+   with background polling when an OpenAI key is configured; otherwise it uses
+   Gemini `gemini-3.8-flash`, alternating between
    `GEMINI_API_KEY` and the optional `GEMINI_API_KEY_2` across calls (with key
    failover on errors). It writes the model name, negotiation chronicles, a
    numeric summary, and a private payoff matrix under `logs/`.
