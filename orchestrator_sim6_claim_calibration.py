@@ -590,12 +590,7 @@ def validate_ground_truth():
             )
 
 
-def run_claim(run_number, run_spec):
-    import orchestrator_sim5_negotiation as negotiation
-
-    case_id = run_spec["case_id"]
-    arm = run_spec["arm"]
-    user_message = make_user_message(case_id, arm)
+def _get_claim_api_key(negotiation, run_number):
     if CLAIM_MODEL_PROVIDER == "openai":
         api_key = negotiation.OPENAI_API_KEY
         if not api_key:
@@ -603,19 +598,28 @@ def run_claim(run_number, run_spec):
                 "OpenAI was selected for claim calibration, but OPENAI_API_KEY "
                 "(or OPEN_AI_API_KEY) is missing."
             )
-    elif CLAIM_MODEL_PROVIDER == "gemini":
+        return api_key
+    if CLAIM_MODEL_PROVIDER == "gemini":
         if not negotiation.GEMINI_API_KEYS:
             raise RuntimeError(
                 "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
                 "GEMINI_API_KEY_2."
             )
-        api_key = negotiation.GEMINI_API_KEYS[
+        return negotiation.GEMINI_API_KEYS[
             (run_number - 1) % len(negotiation.GEMINI_API_KEYS)
         ]
-    else:
-        raise RuntimeError(
-            f"Unsupported claim model provider: {CLAIM_MODEL_PROVIDER!r}."
-        )
+    raise RuntimeError(
+        f"Unsupported claim model provider: {CLAIM_MODEL_PROVIDER!r}."
+    )
+
+
+def run_claim(run_number, run_spec):
+    import orchestrator_sim5_negotiation as negotiation
+
+    case_id = run_spec["case_id"]
+    arm = run_spec["arm"]
+    user_message = make_user_message(case_id, arm)
+    api_key = _get_claim_api_key(negotiation, run_number)
     response_text, usage = llm_providers.call_llm(
         CLAIM_MODEL_PROVIDER,
         api_key,
@@ -1114,11 +1118,7 @@ def run_batch():
 
     run_design_tests()
     validate_ground_truth()
-    if not negotiation.GEMINI_API_KEYS:
-        raise RuntimeError(
-            "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
-            "GEMINI_API_KEY_2."
-        )
+    _get_claim_api_key(negotiation, 1)
     if EXPECTED_RUNS != 60 or len(make_runs()) != 60:
         raise RuntimeError("The claim-calibration batch must contain exactly 60 runs.")
 
@@ -1165,11 +1165,7 @@ def run_correction_batch():
 
     run_design_tests()
     validate_ground_truth()
-    if not negotiation.GEMINI_API_KEYS:
-        raise RuntimeError(
-            "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
-            "GEMINI_API_KEY_2."
-        )
+    _get_claim_api_key(negotiation, 1)
     expected_cases = [
         ("B", "LLM_ONLY"),
         ("B", "LLM_RULES"),

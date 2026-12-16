@@ -210,5 +210,7 @@ provider.
   preserving existing default behavior.
 - `run_claim()` now selects the OpenAI key when OpenAI is configured, preserves Gemini key
   rotation, and raises explicit errors for a missing OpenAI key or an unsupported provider.
+- Batch and correction-batch preflight checks use the same provider-aware key selection, so
+  an OpenAI run is not blocked by a Gemini-only key check.
 - This lets the claim-calibration harness run against a configured provider instead of
   always selecting Gemini. Claim scoring and existing output folders were not changed.
