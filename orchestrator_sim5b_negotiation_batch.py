@@ -4,10 +4,9 @@ import os
 import random
 import statistics
 import time
-import urllib.error
-import urllib.request
 
 import orchestrator_sim5_negotiation as negotiation
+import llm_providers
 
 
 RUN_COUNT = 10
@@ -23,8 +22,7 @@ GEMINI_MODEL = "gemini-3.8-flash"
 OPENAI_MODEL = "gpt-4o"
 
 OPENAI_API_KEY = (
-    negotiation.ENV_VARS.get("OPENAI_API_KEY")
-    or os.environ.get("OPENAI_API_KEY")
+    negotiation.OPENAI_API_KEY
 )
 
 
@@ -60,66 +58,65 @@ def validate_provider_configuration():
     return providers
 
 
-def call_openai(system_prompt, user_message, max_retries=3):
-    if not OPENAI_API_KEY:
-        raise RuntimeError(
-            "OpenAI was selected, but OPENAI_API_KEY is missing or blank. "
-            "No provider fallback is allowed."
-        )
-    payload = {
-        "model": OPENAI_MODEL,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message},
-        ],
-        "temperature": 0.7,
-    }
-    request = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {OPENAI_API_KEY}",
-        },
-    )
-    for attempt in range(max_retries):
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                result = json.loads(response.read().decode("utf-8"))
-            content = json.loads(result["choices"][0]["message"]["content"])
-            usage = result.get("usage", {})
-            return content, {
-                "prompt_tokens": usage.get("prompt_tokens", 0),
-                "completion_tokens": usage.get("completion_tokens", 0),
-                "total_tokens": usage.get("total_tokens", 0),
-            }
-        except urllib.error.HTTPError as error:
-            if error.code in (401, 403):
-                raise RuntimeError(
-                    f"OpenAI rejected the configured OPENAI_API_KEY (HTTP {error.code}); "
-                    "the selected provider will not be substituted."
-                ) from error
-            if attempt == max_retries - 1:
-                raise RuntimeError(
-                    f"OpenAI {OPENAI_MODEL} request failed with HTTP {error.code}."
-                ) from error
-            time.sleep(2 * (attempt + 1))
-        except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError) as error:
-            if attempt == max_retries - 1:
-                raise RuntimeError(
-                    f"OpenAI {OPENAI_MODEL} request failed after {max_retries} attempts "
-                    f"({type(error).__name__})."
-                ) from error
-            time.sleep(2 * (attempt + 1))
-
-
 def call_provider(provider, system_prompt, user_message):
+    first_key_index = 0
     if provider == "openai":
-        return call_openai(system_prompt, user_message)
-    if provider == "gemini":
-        return negotiation.call_gemini(system_prompt, user_message)
-    raise ValueError(f"Unsupported model provider: {provider!r}")
+        if not OPENAI_API_KEY:
+            raise RuntimeError(
+                "OpenAI was selected, but OPENAI_API_KEY is missing or blank. "
+                "No provider fallback is allowed."
+            )
+        api_keys = [OPENAI_API_KEY]
+        model = OPENAI_MODEL
+        max_retries = 3
+    elif provider == "gemini":
+        if not negotiation.GEMINI_API_KEYS:
+            raise RuntimeError(
+                "Gemini was selected, but no Gemini API key is configured. "
+                "No provider fallback is allowed."
+            )
+        first_key_index = (
+            negotiation.GEMINI_CALL_COUNT % len(negotiation.GEMINI_API_KEYS)
+        )
+        negotiation.GEMINI_CALL_COUNT += 1
+        api_keys = negotiation.GEMINI_API_KEYS
+        model = GEMINI_MODEL
+        max_retries = 4
+    else:
+        raise ValueError(f"Unsupported model provider: {provider!r}")
+
+    last_error = None
+    for attempt in range(max_retries):
+        api_key = (
+            api_keys[(first_key_index + attempt) % len(api_keys)]
+            if provider == "gemini"
+            else api_keys[0]
+        )
+        try:
+            response_text, usage = llm_providers.call_llm(
+                provider,
+                api_key,
+                system_prompt,
+                user_message,
+                model=model,
+            )
+            return json.loads(response_text), usage
+        except llm_providers.ProviderError as error:
+            if error.status_code in (401, 403):
+                raise RuntimeError(
+                    f"{provider.title()} rejected the configured API key "
+                    f"(HTTP {error.status_code}); no provider fallback is allowed."
+                ) from error
+            last_error = error
+        except json.JSONDecodeError as error:
+            last_error = error
+        if attempt < max_retries - 1:
+            time.sleep(2 * (attempt + 1))
+
+    raise RuntimeError(
+        f"{provider.title()} {model} request failed after {max_retries} attempts "
+        f"({type(last_error).__name__})."
+    ) from last_error
 
 
 def random_payoff_structure(rng):

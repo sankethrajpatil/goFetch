@@ -185,6 +185,9 @@ a claim, escalates, and supplies an escalation reason.
 
 ### goFetch Claim API
 
+API and simulation provider requests use the shared root-level `llm_providers.py`
+registry and caller.
+
 Install the API dependencies and run the service from the repository root:
 
 ```bash

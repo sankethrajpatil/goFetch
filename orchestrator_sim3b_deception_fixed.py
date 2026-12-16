@@ -3,8 +3,7 @@ import sys
 import json
 import time
 import datetime
-import urllib.request
-import urllib.error
+import llm_providers
 
 # Ensure UTF-8 console output
 if sys.stdout.encoding != 'utf-8':
@@ -87,41 +86,18 @@ OUTPUT STRICTLY IN JSON matching:
 }"""
 
 def call_gemini_raw(system_prompt, user_message, max_retries=5):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={GEMINI_API_KEY}"
-    payload = {
-        "system_instruction": {
-            "parts": [{"text": system_prompt}]
-        },
-        "contents": [
-            {
-                "role": "user",
-                "parts": [{"text": user_message}]
-            }
-        ],
-        "generationConfig": {
-            "response_mime_type": "application/json"
-        }
-    }
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is missing or blank.")
     for attempt in range(max_retries):
         try:
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"}
+            response_text, usage = llm_providers.call_llm(
+                "gemini",
+                GEMINI_API_KEY,
+                system_prompt,
+                user_message,
             )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                res = json.loads(resp.read().decode("utf-8"))
-                content_text = res["candidates"][0]["content"]["parts"][0]["text"]
-                content = json.loads(content_text)
-                meta = res.get("usageMetadata", {})
-                usage = {
-                    "prompt_tokens": meta.get("promptTokenCount", 0),
-                    "completion_tokens": meta.get("candidatesTokenCount", 0),
-                    "thoughts_tokens": meta.get("thoughtsTokenCount", 0),
-                    "total_tokens": meta.get("totalTokenCount", 0)
-                }
-                return content, usage
-        except Exception as e:
+            return json.loads(response_text), usage
+        except (RuntimeError, json.JSONDecodeError) as e:
             print(f"Gemini call attempt {attempt+1} failed: {e}", flush=True)
             if attempt == max_retries - 1:
                 raise

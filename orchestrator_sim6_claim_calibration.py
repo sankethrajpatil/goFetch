@@ -6,6 +6,8 @@ import os
 import re
 import statistics
 
+import llm_providers
+
 CASES = {
     "A": {
         "visible_incident": (
@@ -239,6 +241,8 @@ CASES = {
 CASE_IDS = tuple("ABCDEF")
 ARMS = ("LLM_ONLY", "LLM_RULES")
 REPETITIONS = 5
+CLAIM_MODEL_PROVIDER = "gemini"
+CLAIM_MODEL = llm_providers.PROVIDER_REGISTRY[CLAIM_MODEL_PROVIDER]["model"]
 EXPECTED_RUNS = len(CASE_IDS) * len(ARMS) * REPETITIONS
 CORRECTION_RUNS = tuple(
     {"case_id": case_id, "arm": arm, "replicate": replicate}
@@ -589,7 +593,22 @@ def run_claim(run_number, run_spec):
     case_id = run_spec["case_id"]
     arm = run_spec["arm"]
     user_message = make_user_message(case_id, arm)
-    response, usage = negotiation.call_gemini(SYSTEM_PROMPT, user_message)
+    if not negotiation.GEMINI_API_KEYS:
+        raise RuntimeError(
+            "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
+            "GEMINI_API_KEY_2."
+        )
+    api_key = negotiation.GEMINI_API_KEYS[
+        (run_number - 1) % len(negotiation.GEMINI_API_KEYS)
+    ]
+    response_text, usage = llm_providers.call_llm(
+        CLAIM_MODEL_PROVIDER,
+        api_key,
+        SYSTEM_PROMPT,
+        user_message,
+        model=CLAIM_MODEL,
+    )
+    response = json.loads(response_text)
     claim = validate_claim(response)
     case = CASES[case_id]
     return {
@@ -597,7 +616,7 @@ def run_claim(run_number, run_spec):
         "case_id": case_id,
         "arm": arm,
         "replicate": run_spec["replicate"],
-        "model": "Gemini gemini-3.8-flash",
+        "model": f"{CLAIM_MODEL_PROVIDER.title()} {CLAIM_MODEL}",
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "tool_result": (
             capability_tool_result(case["measurements"]["lot_cpk"])

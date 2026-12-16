@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import main
+import llm_providers
 
 
 CLAIM = {
@@ -23,8 +24,8 @@ def client(monkeypatch):
     main.CASES.clear()
     monkeypatch.setattr(
         main,
-        "call_provider",
-        Mock(return_value=CLAIM.copy()),
+        "call_llm",
+        Mock(return_value=(json.dumps(CLAIM), {})),
     )
     return TestClient(main.app)
 
@@ -59,16 +60,16 @@ def test_exposes_only_the_three_requested_endpoints():
 def test_create_and_get_claim_uses_header_key_without_storing_it(client, monkeypatch):
     captured = {}
 
-    def fake_call_provider(provider, api_key, system_prompt, user_message):
+    def fake_call_llm(provider, api_key, system_prompt, user_message, model=None):
         captured.update(
             provider=provider,
             api_key=api_key,
             prompt=system_prompt,
             message=user_message,
         )
-        return CLAIM.copy()
+        return json.dumps(CLAIM), {}
 
-    monkeypatch.setattr(main, "call_provider", fake_call_provider)
+    monkeypatch.setattr(main, "call_llm", fake_call_llm)
     response = submit_case(client, provider="gemini")
     assert response.status_code == 201
     body = response.json()
@@ -123,18 +124,56 @@ def test_missing_model_key_is_rejected(client):
         ("gemini", "gemini-3.8-flash", "x-goog-api-key"),
     ],
 )
-def test_provider_requests_use_explicit_model_and_header(provider, expected_model, key_header):
-    request = main.build_provider_request(
+def test_provider_requests_use_explicit_model_and_header(
+    provider,
+    expected_model,
+    key_header,
+    monkeypatch,
+):
+    if provider == "openai":
+        provider_response = {
+            "choices": [{"message": {"content": "{}"}}],
+            "usage": {},
+        }
+    elif provider == "anthropic":
+        provider_response = {"content": [{"text": "{}"}], "usage": {}}
+    else:
+        provider_response = {
+            "candidates": [{"content": {"parts": [{"text": "{}"}]}}],
+            "usageMetadata": {},
+        }
+    captured = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def read(self):
+            return json.dumps(provider_response).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        captured["request"] = request
+        captured["timeout"] = timeout
+        return FakeResponse()
+
+    monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
+    response_text, _ = llm_providers.call_llm(
         provider,
         "test-key",
         "system prompt",
         "user message",
     )
+    request = captured["request"]
     headers = {
         name.lower(): value
         for name, value in request.header_items()
     }
     payload = json.loads(request.data)
+    assert response_text == "{}"
+    assert captured["timeout"] == 60
     assert request.get_method() == "POST"
     if provider == "gemini":
         assert expected_model in request.full_url

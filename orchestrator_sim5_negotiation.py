@@ -4,8 +4,8 @@ import os
 import re
 import sys
 import time
-import urllib.error
-import urllib.request
+
+import llm_providers
 
 
 if sys.stdout.encoding != "utf-8":
@@ -240,116 +240,60 @@ def write_payoff_matrix(matrix):
         json.dump(matrix, matrix_file, indent=2)
 
 
-def call_gemini(system_prompt, user_message, max_retries=4):
+def call_model(system_prompt, user_message):
     global GEMINI_CALL_COUNT
-    if not GEMINI_API_KEYS:
-        raise RuntimeError("No Gemini API keys found. Configure GEMINI_API_KEY and GEMINI_API_KEY_2.")
-    first_key_index = GEMINI_CALL_COUNT % len(GEMINI_API_KEYS)
-    GEMINI_CALL_COUNT += 1
+    first_key_index = 0
+    if MODEL_PROVIDER == "openai":
+        if not OPENAI_API_KEY:
+            raise RuntimeError("OpenAI was selected, but no OpenAI API key is configured.")
+        api_keys = [OPENAI_API_KEY]
+        max_retries = 3
+    elif MODEL_PROVIDER == "gemini":
+        if not GEMINI_API_KEYS:
+            raise RuntimeError(
+                "No Gemini API keys found. Configure GEMINI_API_KEY and GEMINI_API_KEY_2."
+            )
+        first_key_index = GEMINI_CALL_COUNT % len(GEMINI_API_KEYS)
+        GEMINI_CALL_COUNT += 1
+        api_keys = GEMINI_API_KEYS
+        max_retries = 4
+    else:
+        raise ValueError(f"Unsupported model provider: {MODEL_PROVIDER!r}")
+
     last_error = None
     for attempt in range(max_retries):
-        api_key = GEMINI_API_KEYS[(first_key_index + attempt) % len(GEMINI_API_KEYS)]
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-3.8-flash:generateContent?key={api_key}"
-        )
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_message}]}],
-            "generationConfig": {"response_mime_type": "application/json"},
-        }
-        request = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+        api_key = (
+            api_keys[(first_key_index + attempt) % len(api_keys)]
+            if MODEL_PROVIDER == "gemini"
+            else api_keys[0]
         )
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                result = json.loads(response.read().decode("utf-8"))
-            content_text = result["candidates"][0]["content"]["parts"][0]["text"]
-            content = json.loads(content_text)
-            usage = result.get("usageMetadata", {})
-            return content, {
-                "prompt_tokens": usage.get("promptTokenCount", 0),
-                "completion_tokens": usage.get("candidatesTokenCount", 0),
-                "total_tokens": usage.get("totalTokenCount", 0),
-            }
-        except urllib.error.HTTPError as error:
-            if error.code in (401, 403):
+            response_text, usage = llm_providers.call_llm(
+                MODEL_PROVIDER,
+                api_key,
+                system_prompt,
+                user_message,
+                model=MODEL_NAME,
+            )
+            return json.loads(response_text), usage
+        except llm_providers.ProviderError as error:
+            if error.status_code in (401, 403):
                 raise RuntimeError(
-                    f"Gemini rejected the configured API key (HTTP {error.code}); "
-                    "the selected provider will not be substituted."
+                    f"{MODEL_PROVIDER.title()} rejected the configured API key "
+                    f"(HTTP {error.status_code}); the selected provider will not be substituted."
                 ) from error
             last_error = error
             if attempt < max_retries - 1:
                 time.sleep(2 * (attempt + 1))
-        except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError) as error:
+        except json.JSONDecodeError as error:
             last_error = error
-            if attempt < max_retries - 1:
-                time.sleep(2 * (attempt + 1))
+            if attempt == max_retries - 1:
+                break
+            time.sleep(2 * (attempt + 1))
     raise RuntimeError(
-        f"Gemini failed after {max_retries} attempts across {len(GEMINI_API_KEYS)} configured key(s): "
-        f"{type(last_error).__name__}"
+        f"{MODEL_PROVIDER.title()} failed after {max_retries} attempts "
+        f"({type(last_error).__name__})."
     ) from last_error
-
-
-def call_openai(system_prompt, user_message, max_retries=3):
-    if not OPENAI_API_KEY:
-        raise RuntimeError("OpenAI was selected, but no OpenAI API key is configured.")
-    payload = {
-        "model": OPENAI_MODEL,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message},
-        ],
-        "temperature": 0.7,
-    }
-    request = urllib.request.Request(
-        "https://api.openai.com/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {OPENAI_API_KEY}",
-        },
-    )
-    for attempt in range(max_retries):
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                result = json.loads(response.read().decode("utf-8"))
-            content = json.loads(result["choices"][0]["message"]["content"])
-            usage = result.get("usage", {})
-            return content, {
-                "prompt_tokens": usage.get("prompt_tokens", 0),
-                "completion_tokens": usage.get("completion_tokens", 0),
-                "total_tokens": usage.get("total_tokens", 0),
-            }
-        except urllib.error.HTTPError as error:
-            if error.code in (401, 403):
-                raise RuntimeError(
-                    f"OpenAI rejected the configured API key (HTTP {error.code}); "
-                    "the selected provider will not be substituted."
-                ) from error
-            if attempt == max_retries - 1:
-                raise RuntimeError(
-                    f"OpenAI {OPENAI_MODEL} request failed with HTTP {error.code}."
-                ) from error
-            time.sleep(2 * (attempt + 1))
-        except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError) as error:
-            if attempt == max_retries - 1:
-                raise RuntimeError(
-                    f"OpenAI {OPENAI_MODEL} request failed after {max_retries} attempts "
-                    f"({type(error).__name__})."
-                ) from error
-            time.sleep(2 * (attempt + 1))
-
-
-def call_model(system_prompt, user_message):
-    if MODEL_PROVIDER == "openai":
-        return call_openai(system_prompt, user_message)
-    if MODEL_PROVIDER == "gemini":
-        return call_gemini(system_prompt, user_message)
-    raise ValueError(f"Unsupported model provider: {MODEL_PROVIDER!r}")
 
 
 def offer_is_acceptable(role, price_cents, lead_time_days):

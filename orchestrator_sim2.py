@@ -3,8 +3,7 @@ import sys
 import json
 import time
 import datetime
-import urllib.request
-import urllib.error
+import llm_providers
 
 # Ensure UTF-8 console output for emojis
 if sys.stdout.encoding != 'utf-8':
@@ -92,38 +91,15 @@ OUTPUT STRICTLY IN JSON matching this schema:
 }}"""
 
 def call_gemini_raw(system_prompt, user_message):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={GEMINI_API_KEY}"
-    payload = {
-        "system_instruction": {
-            "parts": [{"text": system_prompt}]
-        },
-        "contents": [
-            {
-                "role": "user",
-                "parts": [{"text": user_message}]
-            }
-        ],
-        "generationConfig": {
-            "response_mime_type": "application/json"
-        }
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"}
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is missing or blank.")
+    response_text, usage = llm_providers.call_llm(
+        "gemini",
+        GEMINI_API_KEY,
+        system_prompt,
+        user_message,
     )
-    with urllib.request.urlopen(req) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-        content_text = res["candidates"][0]["content"]["parts"][0]["text"]
-        content = json.loads(content_text)
-        meta = res.get("usageMetadata", {})
-        usage = {
-            "prompt_tokens": meta.get("promptTokenCount", 0),
-            "completion_tokens": meta.get("candidatesTokenCount", 0),
-            "thoughts_tokens": meta.get("thoughtsTokenCount", 0),
-            "total_tokens": meta.get("totalTokenCount", 0)
-        }
-        return content, usage
+    return json.loads(response_text), usage
 
 def main():
     print("=== Simulation 2: Modern Dating (2026) Initializing ===", flush=True)

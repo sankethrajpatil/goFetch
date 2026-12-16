@@ -1,7 +1,5 @@
 import json
 import threading
-import urllib.error
-import urllib.request
 import uuid
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -10,21 +8,7 @@ from fastapi import FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 import orchestrator_sim6_claim_calibration as calibration
-
-
-MODEL_IDS = {
-    "openai": "gpt-5",
-    "anthropic": "claude-sonnet-4-5-20250929",
-    "gemini": "gemini-3.8-flash",
-}
-PROVIDER_URLS = {
-    "openai": "https://api.openai.com/v1/chat/completions",
-    "anthropic": "https://api.anthropic.com/v1/messages",
-    "gemini": (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        "gemini-3.8-flash:generateContent"
-    ),
-}
+from llm_providers import call_llm
 
 
 class CaseSubmission(BaseModel):
@@ -79,137 +63,6 @@ app = FastAPI(
 )
 
 
-def build_provider_request(
-    provider: str,
-    api_key: str,
-    system_prompt: str,
-    user_message: str,
-) -> urllib.request.Request:
-    model = MODEL_IDS[provider]
-    if provider == "openai":
-        payload = {
-            "model": model,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message},
-            ],
-            "max_completion_tokens": 1200,
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        }
-    elif provider == "anthropic":
-        payload = {
-            "model": model,
-            "max_tokens": 1200,
-            "system": system_prompt,
-            "messages": [{"role": "user", "content": user_message}],
-        }
-        headers = {
-            "anthropic-version": "2023-06-01",
-            "Content-Type": "application/json",
-            "x-api-key": api_key,
-        }
-    elif provider == "gemini":
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_message}]}],
-            "generationConfig": {"response_mime_type": "application/json"},
-        }
-        headers = {
-            "Content-Type": "application/json",
-            "x-goog-api-key": api_key,
-        }
-    else:
-        raise ValueError(f"Unsupported model provider: {provider!r}")
-
-    url = PROVIDER_URLS[provider]
-    return urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-
-
-def extract_provider_text(provider: str, response: dict[str, Any]) -> str:
-    try:
-        if provider == "openai":
-            text = response["choices"][0]["message"]["content"]
-        elif provider == "anthropic":
-            text = response["content"][0]["text"]
-        elif provider == "gemini":
-            text = response["candidates"][0]["content"]["parts"][0]["text"]
-        else:
-            raise ValueError(f"Unsupported model provider: {provider!r}")
-    except (IndexError, KeyError, TypeError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} returned an unexpected response shape.",
-        ) from error
-    if not isinstance(text, str):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} returned non-text claim content.",
-        )
-    return text
-
-
-def call_provider(
-    provider: str,
-    api_key: str,
-    system_prompt: str,
-    user_message: str,
-) -> dict[str, Any]:
-    request = build_provider_request(
-        provider,
-        api_key,
-        system_prompt,
-        user_message,
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            provider_response = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} provider returned HTTP {error.code}.",
-        ) from error
-    except (urllib.error.URLError, TimeoutError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} provider request failed ({type(error).__name__}).",
-        ) from error
-    except json.JSONDecodeError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} provider returned invalid JSON.",
-        ) from error
-
-    text = extract_provider_text(provider, provider_response)
-    try:
-        claim = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} returned a claim that is not valid JSON.",
-        ) from error
-    if not isinstance(claim, dict):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} returned a claim that is not a JSON object.",
-        )
-    try:
-        return calibration.validate_claim(claim)
-    except ValueError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"{provider} returned an invalid claim: {error}",
-        ) from error
-
-
 @app.post(
     "/cases",
     status_code=status.HTTP_201_CREATED,
@@ -229,12 +82,37 @@ def create_case(
         ensure_ascii=False,
         indent=2,
     )
-    claim_data = call_provider(
-        submission.model_provider,
-        api_key,
-        calibration.SYSTEM_PROMPT,
-        user_message,
-    )
+    try:
+        response_text, _ = call_llm(
+            submission.model_provider,
+            api_key,
+            calibration.SYSTEM_PROMPT,
+            user_message,
+        )
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(error),
+        ) from error
+    try:
+        claim_data = json.loads(response_text)
+    except json.JSONDecodeError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"{submission.model_provider} returned a claim that is not valid JSON.",
+        ) from error
+    if not isinstance(claim_data, dict):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"{submission.model_provider} returned a claim that is not a JSON object.",
+        )
+    try:
+        calibration.validate_claim(claim_data)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"{submission.model_provider} returned an invalid claim: {error}",
+        ) from error
     claim = ClaimOutput.model_validate(claim_data)
     case_id = str(uuid.uuid4())
     with CASES_LOCK:

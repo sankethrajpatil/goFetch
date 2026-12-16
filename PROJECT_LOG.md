@@ -4,7 +4,7 @@ Running record of decisions, verified results, and defects found. Append new ent
 top of each section. Maintained alongside the code so the project's reasoning survives
 independently of any chat transcript.
 
-Last updated: 2026-11-26
+Last updated: 2026-12-15
 
 ---
 
@@ -183,3 +183,20 @@ Exactly three routes are exposed; FastAPI's documentation and OpenAPI routes are
 The service has no negotiation endpoint, agent-to-agent messages, or send endpoint. Provider
 errors and invalid model output fail explicitly; the service never substitutes a model or
 provider.
+
+---
+
+## 8. LLM provider consolidation — 2026-12-15
+
+- Added [llm_providers.py](./llm_providers.py) as the single location for OpenAI, Anthropic,
+  and Gemini request construction, response parsing, usage normalization, and HTTP calls.
+  `PROVIDER_REGISTRY` supplies provider defaults, and `call_llm` rejects unknown providers
+  rather than silently switching providers.
+- Removed the duplicate `build_provider_request`, `extract_provider_text`, and
+  `call_provider` implementations from [api/main.py](./api/main.py); the API now uses the
+  shared `call_llm` function.
+- Migrated the existing simulation provider callers to the shared module. Updated
+  [orchestrator_sim6_claim_calibration.py](./orchestrator_sim6_claim_calibration.py) to
+  report the configured provider/model while preserving its scoring logic.
+- Added `pytest` and `httpx` to [api/requirements.txt](./api/requirements.txt), and updated
+  [api/test_main.py](./api/test_main.py) to test the shared caller and its provider requests.
