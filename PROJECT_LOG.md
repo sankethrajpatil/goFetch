@@ -156,15 +156,15 @@ Do not break these without recording why here.
       recovers Case B, or whether a deterministic rules layer is required.
 - [ ] Run Case F (supplier at fault but unaware) — never executed.
 - [ ] Customer validation interviews with quality engineers and purchasing managers.
-- [ ] Commit `orchestrator_sim1_control.py`, `orchestrator_sim3_deception.py`,
-      `orchestrator_sim3b_deception_fixed.py` to establish a diff baseline.
+- [x] Commit `research/orchestrator_sim1_control.py`, `research/orchestrator_sim3_deception.py`,
+      `research/orchestrator_sim3b_deception_fixed.py` to establish a diff baseline.
 
 ---
 
 ## 7. API
 
 The `api/` package provides a minimal FastAPI claim-review service around the unchanged
-claim prompt and `validate_claim` function from `orchestrator_sim6_claim_calibration.py`.
+claim prompt and `validate_claim` function from `research/orchestrator_sim6_claim_calibration.py`.
 Provider selection is per case. The API key arrives through `X-Model-Api-Key`, is used only
 for the upstream request, and is not stored or logged. It does not read repository `.env`
 keys. Case records are in-memory and reset on process restart.
@@ -196,7 +196,7 @@ provider.
   `call_provider` implementations from [api/main.py](./api/main.py); the API now uses the
   shared `call_llm` function.
 - Migrated the existing simulation provider callers to the shared module. Updated
-  [orchestrator_sim6_claim_calibration.py](./orchestrator_sim6_claim_calibration.py) to
+  [orchestrator_sim6_claim_calibration.py](./research/orchestrator_sim6_claim_calibration.py) to
   report the configured provider/model while preserving its scoring logic.
 - Added `pytest` and `httpx` to [api/requirements.txt](./api/requirements.txt), and updated
   [api/test_main.py](./api/test_main.py) to test the shared caller and its provider requests.
@@ -208,7 +208,7 @@ provider.
 
 ## 9. Configurable claim calibration provider — 2026-12-16
 
-- `CLAIM_MODEL_PROVIDER` in [orchestrator_sim6_claim_calibration.py](./orchestrator_sim6_claim_calibration.py)
+- `CLAIM_MODEL_PROVIDER` in [orchestrator_sim6_claim_calibration.py](./research/orchestrator_sim6_claim_calibration.py)
   now reads the process environment and defaults to `gemini` only when unset or empty,
   preserving existing default behavior.
 - `run_claim()` now selects the OpenAI key when OpenAI is configured, preserves Gemini key
@@ -225,4 +225,4 @@ provider.
 - Step 2: Added the root MIT license with 2026 copyright for Sanketh Raj Patil.
 - Step 3: Added root requirements for the API, tests, and scripts; all research/provider imports outside the API are Python standard library or local modules.
 - Step 4: Reframed README around goFetch and its API; preserved simulation narratives and research instructions under technical origin, and updated the repository tree for `research/`.
-- Step 5: Moved all 13 orchestrator scripts into `research/`, added direct-run bootstrapping, anchored dotenv/log paths to the repository, and updated package imports.
+- Step 5: Moved all 13 orchestrator scripts into `research/`, added direct-run bootstrapping, anchored dotenv/log paths to the repository, and updated imports and documentation paths.
