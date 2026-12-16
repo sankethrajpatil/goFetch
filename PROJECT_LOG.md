@@ -4,7 +4,7 @@ Running record of decisions, verified results, and defects found. Append new ent
 top of each section. Maintained alongside the code so the project's reasoning survives
 independently of any chat transcript.
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ---
 
@@ -200,3 +200,15 @@ provider.
   report the configured provider/model while preserving its scoring logic.
 - Added `pytest` and `httpx` to [api/requirements.txt](./api/requirements.txt), and updated
   [api/test_main.py](./api/test_main.py) to test the shared caller and its provider requests.
+
+---
+
+## 9. Configurable claim calibration provider — 2026-12-16
+
+- `CLAIM_MODEL_PROVIDER` in [orchestrator_sim6_claim_calibration.py](./orchestrator_sim6_claim_calibration.py)
+  now reads the process environment and defaults to `gemini` only when unset or empty,
+  preserving existing default behavior.
+- `run_claim()` now selects the OpenAI key when OpenAI is configured, preserves Gemini key
+  rotation, and raises explicit errors for a missing OpenAI key or an unsupported provider.
+- This lets the claim-calibration harness run against a configured provider instead of
+  always selecting Gemini. Claim scoring and existing output folders were not changed.

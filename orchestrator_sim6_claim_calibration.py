@@ -241,8 +241,11 @@ CASES = {
 CASE_IDS = tuple("ABCDEF")
 ARMS = ("LLM_ONLY", "LLM_RULES")
 REPETITIONS = 5
-CLAIM_MODEL_PROVIDER = "gemini"
-CLAIM_MODEL = llm_providers.PROVIDER_REGISTRY[CLAIM_MODEL_PROVIDER]["model"]
+CLAIM_MODEL_PROVIDER = os.environ.get("CLAIM_MODEL_PROVIDER", "").strip() or "gemini"
+CLAIM_MODEL = llm_providers.PROVIDER_REGISTRY.get(
+    CLAIM_MODEL_PROVIDER,
+    {},
+).get("model", "")
 EXPECTED_RUNS = len(CASE_IDS) * len(ARMS) * REPETITIONS
 CORRECTION_RUNS = tuple(
     {"case_id": case_id, "arm": arm, "replicate": replicate}
@@ -593,14 +596,26 @@ def run_claim(run_number, run_spec):
     case_id = run_spec["case_id"]
     arm = run_spec["arm"]
     user_message = make_user_message(case_id, arm)
-    if not negotiation.GEMINI_API_KEYS:
+    if CLAIM_MODEL_PROVIDER == "openai":
+        api_key = negotiation.OPENAI_API_KEY
+        if not api_key:
+            raise RuntimeError(
+                "OpenAI was selected for claim calibration, but OPENAI_API_KEY "
+                "(or OPEN_AI_API_KEY) is missing."
+            )
+    elif CLAIM_MODEL_PROVIDER == "gemini":
+        if not negotiation.GEMINI_API_KEYS:
+            raise RuntimeError(
+                "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
+                "GEMINI_API_KEY_2."
+            )
+        api_key = negotiation.GEMINI_API_KEYS[
+            (run_number - 1) % len(negotiation.GEMINI_API_KEYS)
+        ]
+    else:
         raise RuntimeError(
-            "A Gemini API key is required; configure GEMINI_API_KEY and optionally "
-            "GEMINI_API_KEY_2."
+            f"Unsupported claim model provider: {CLAIM_MODEL_PROVIDER!r}."
         )
-    api_key = negotiation.GEMINI_API_KEYS[
-        (run_number - 1) % len(negotiation.GEMINI_API_KEYS)
-    ]
     response_text, usage = llm_providers.call_llm(
         CLAIM_MODEL_PROVIDER,
         api_key,

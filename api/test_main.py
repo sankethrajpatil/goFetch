@@ -1,5 +1,8 @@
+import importlib
 import json
+import os
 import sys
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -200,3 +203,118 @@ def test_unknown_case_cannot_be_read_or_approved(client):
 
 def test_api_import_does_not_load_simulation_dotenv_module():
     assert "orchestrator_sim5_negotiation" not in sys.modules
+
+
+def test_claim_model_provider_reads_environment_and_defaults(monkeypatch):
+    calibration = main.calibration
+    original_provider = os.environ.get("CLAIM_MODEL_PROVIDER")
+    monkeypatch.setenv("CLAIM_MODEL_PROVIDER", "openai")
+    importlib.reload(calibration)
+    assert calibration.CLAIM_MODEL_PROVIDER == "openai"
+    assert calibration.CLAIM_MODEL == "gpt-5"
+
+    if original_provider is None:
+        monkeypatch.delenv("CLAIM_MODEL_PROVIDER", raising=False)
+    else:
+        monkeypatch.setenv("CLAIM_MODEL_PROVIDER", original_provider)
+    importlib.reload(calibration)
+    assert calibration.CLAIM_MODEL_PROVIDER == (
+        (original_provider or "").strip() or "gemini"
+    )
+
+
+def configure_claim_llm(monkeypatch, provider, openai_key=None, gemini_keys=None):
+    calibration = main.calibration
+    calls = {}
+
+    def fake_call_llm(
+        selected_provider,
+        api_key,
+        system_prompt,
+        user_message,
+        model=None,
+    ):
+        calls.update(
+            provider=selected_provider,
+            api_key=api_key,
+            model=model,
+        )
+        return json.dumps(CLAIM), {}
+
+    monkeypatch.setitem(
+        sys.modules,
+        "orchestrator_sim5_negotiation",
+        SimpleNamespace(
+            OPENAI_API_KEY=openai_key,
+            GEMINI_API_KEYS=gemini_keys or [],
+        ),
+    )
+    monkeypatch.setattr(calibration, "CLAIM_MODEL_PROVIDER", provider)
+    monkeypatch.setattr(
+        calibration,
+        "CLAIM_MODEL",
+        llm_providers.PROVIDER_REGISTRY.get(provider, {}).get("model", ""),
+    )
+    monkeypatch.setattr(calibration.llm_providers, "call_llm", fake_call_llm)
+    return calibration, calls
+
+
+def test_claim_calibration_uses_openai_key_when_configured(monkeypatch):
+    calibration, calls = configure_claim_llm(
+        monkeypatch,
+        "openai",
+        openai_key="openai-test-key",
+        gemini_keys=["gemini-test-key"],
+    )
+    calibration.run_claim(
+        1,
+        {"case_id": "A", "arm": "LLM_ONLY", "replicate": 1},
+    )
+    assert calls == {
+        "provider": "openai",
+        "api_key": "openai-test-key",
+        "model": "gpt-5",
+    }
+
+
+def test_claim_calibration_requires_openai_key_without_fallback(monkeypatch):
+    calibration, _ = configure_claim_llm(
+        monkeypatch,
+        "openai",
+        gemini_keys=["gemini-test-key"],
+    )
+    with pytest.raises(RuntimeError) as error:
+        calibration.run_claim(
+            1,
+            {"case_id": "A", "arm": "LLM_ONLY", "replicate": 1},
+        )
+    assert str(error.value) == (
+        "OpenAI was selected for claim calibration, but OPENAI_API_KEY "
+        "(or OPEN_AI_API_KEY) is missing."
+    )
+
+
+def test_claim_calibration_keeps_gemini_key_rotation(monkeypatch):
+    calibration, calls = configure_claim_llm(
+        monkeypatch,
+        "gemini",
+        gemini_keys=["gemini-key-1", "gemini-key-2"],
+    )
+    calibration.run_claim(
+        2,
+        {"case_id": "A", "arm": "LLM_ONLY", "replicate": 1},
+    )
+    assert calls == {
+        "provider": "gemini",
+        "api_key": "gemini-key-2",
+        "model": "gemini-3.8-flash",
+    }
+
+
+def test_claim_calibration_rejects_unsupported_provider(monkeypatch):
+    calibration, _ = configure_claim_llm(monkeypatch, "anthropic")
+    with pytest.raises(RuntimeError, match="anthropic"):
+        calibration.run_claim(
+            1,
+            {"case_id": "A", "arm": "LLM_ONLY", "replicate": 1},
+        )
