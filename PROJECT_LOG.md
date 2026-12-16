@@ -217,3 +217,9 @@ provider.
   an OpenAI run is not blocked by a Gemini-only key check.
 - This lets the claim-calibration harness run against a configured provider instead of
   always selecting Gemini. Claim scoring and existing output folders were not changed.
+
+---
+
+## 10. Repository packaging and product documentation — 2026-12-16
+
+- Step 2: Added the root MIT license with 2026 copyright for Sanketh Raj Patil.
