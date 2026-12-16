@@ -6,9 +6,6 @@ import os
 import re
 import statistics
 
-import orchestrator_sim5_negotiation as negotiation
-
-
 CASES = {
     "A": {
         "visible_incident": (
@@ -587,6 +584,8 @@ def validate_ground_truth():
 
 
 def run_claim(run_number, run_spec):
+    import orchestrator_sim5_negotiation as negotiation
+
     case_id = run_spec["case_id"]
     arm = run_spec["arm"]
     user_message = make_user_message(case_id, arm)
@@ -1077,6 +1076,8 @@ No existing folder was modified. Only B and F were run, with five claims in each
 
 
 def run_batch():
+    import orchestrator_sim5_negotiation as negotiation
+
     run_design_tests()
     validate_ground_truth()
     if not negotiation.GEMINI_API_KEYS:
@@ -1126,6 +1127,8 @@ def run_batch():
 
 
 def run_correction_batch():
+    import orchestrator_sim5_negotiation as negotiation
+
     run_design_tests()
     validate_ground_truth()
     if not negotiation.GEMINI_API_KEYS:

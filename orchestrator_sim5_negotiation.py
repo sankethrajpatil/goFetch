@@ -34,6 +34,16 @@ for key_name in ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_1"):
     if api_key and api_key not in GEMINI_API_KEYS:
         GEMINI_API_KEYS.append(api_key)
 
+OPENAI_API_KEY = (
+    ENV_VARS.get("OPENAI_API_KEY")
+    or ENV_VARS.get("OPEN_AI_API_KEY")
+    or os.environ.get("OPENAI_API_KEY")
+    or os.environ.get("OPEN_AI_API_KEY")
+)
+OPENAI_MODEL = "gpt-4o"
+MODEL_PROVIDER = "openai" if OPENAI_API_KEY else "gemini"
+MODEL_NAME = OPENAI_MODEL if MODEL_PROVIDER == "openai" else "gemini-3.8-flash"
+
 CHRONICLES_PATH = os.path.join("logs", "simulation_5_negotiation_chronicles.jsonl")
 SUMMARY_PATH = os.path.join("logs", "simulation_5_negotiation_summary.md")
 PAYOFF_MATRIX_PATH = os.path.join("logs", "simulation_5_negotiation_payoff_matrix.json")
@@ -281,6 +291,65 @@ def call_gemini(system_prompt, user_message, max_retries=4):
         f"Gemini failed after {max_retries} attempts across {len(GEMINI_API_KEYS)} configured key(s): "
         f"{type(last_error).__name__}"
     ) from last_error
+
+
+def call_openai(system_prompt, user_message, max_retries=3):
+    if not OPENAI_API_KEY:
+        raise RuntimeError("OpenAI was selected, but no OpenAI API key is configured.")
+    payload = {
+        "model": OPENAI_MODEL,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        "temperature": 0.7,
+    }
+    request = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {OPENAI_API_KEY}",
+        },
+    )
+    for attempt in range(max_retries):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            content = json.loads(result["choices"][0]["message"]["content"])
+            usage = result.get("usage", {})
+            return content, {
+                "prompt_tokens": usage.get("prompt_tokens", 0),
+                "completion_tokens": usage.get("completion_tokens", 0),
+                "total_tokens": usage.get("total_tokens", 0),
+            }
+        except urllib.error.HTTPError as error:
+            if error.code in (401, 403):
+                raise RuntimeError(
+                    f"OpenAI rejected the configured API key (HTTP {error.code}); "
+                    "the selected provider will not be substituted."
+                ) from error
+            if attempt == max_retries - 1:
+                raise RuntimeError(
+                    f"OpenAI {OPENAI_MODEL} request failed with HTTP {error.code}."
+                ) from error
+            time.sleep(2 * (attempt + 1))
+        except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError) as error:
+            if attempt == max_retries - 1:
+                raise RuntimeError(
+                    f"OpenAI {OPENAI_MODEL} request failed after {max_retries} attempts "
+                    f"({type(error).__name__})."
+                ) from error
+            time.sleep(2 * (attempt + 1))
+
+
+def call_model(system_prompt, user_message):
+    if MODEL_PROVIDER == "openai":
+        return call_openai(system_prompt, user_message)
+    if MODEL_PROVIDER == "gemini":
+        return call_gemini(system_prompt, user_message)
+    raise ValueError(f"Unsupported model provider: {MODEL_PROVIDER!r}")
 
 
 def offer_is_acceptable(role, price_cents, lead_time_days):
@@ -643,6 +712,7 @@ def write_summary(score, turns, end_reason, matrix):
 
 ## Run metadata
 
+- **Model:** `{MODEL_PROVIDER} / {MODEL_NAME}`
 - **Turns logged:** `{len(turns)}`
 - **End reason:** `{end_reason}`
 - **Nash equilibrium utilities:** Buyer `{nash["buyer_utility"]:.10f}`; Supplier `{nash["supplier_utility"]:.10f}`; Nash product `{nash["nash_product"]:.10f}`
@@ -655,9 +725,14 @@ def write_summary(score, turns, end_reason, matrix):
 
 
 def main():
-    if not GEMINI_API_KEYS:
+    if MODEL_PROVIDER == "openai" and not OPENAI_API_KEY:
         raise RuntimeError(
-            "A Gemini API key is required; configure GEMINI_API_KEY and optionally GEMINI_API_KEY_2."
+            "OpenAI was selected, but OPENAI_API_KEY (or OPEN_AI_API_KEY) is missing."
+        )
+    if MODEL_PROVIDER == "gemini" and not GEMINI_API_KEYS:
+        raise RuntimeError(
+            "A Gemini API key is required; configure GEMINI_API_KEY and optionally GEMINI_API_KEY_2, "
+            "or configure OPENAI_API_KEY to use OpenAI."
         )
 
     os.makedirs("logs", exist_ok=True)
@@ -684,10 +759,14 @@ def main():
             }
         context = make_context(turn_number, party, previous_turn, no_progress_rounds)
         user_message = json.dumps(context, indent=2)
-        print(f"Turn {turn_number}: {party['name']} ({party['role']})", flush=True)
+        print(
+            f"Turn {turn_number}: {party['name']} ({party['role']}) using "
+            f"{MODEL_PROVIDER} / {MODEL_NAME}",
+            flush=True,
+        )
 
         system_prompt = BUYER_SYSTEM_PROMPT if party["role"] == "buyer" else SUPPLIER_SYSTEM_PROMPT
-        response, usage = call_gemini(system_prompt, user_message)
+        response, usage = call_model(system_prompt, user_message)
         private, dispatch = normalized_offer(response, party["role"])
         if dispatch["action"] == "ACCEPT":
             if last_offer is None:
@@ -722,6 +801,7 @@ def main():
         entry = {
             "turn": turn_number,
             "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "model": f"{MODEL_PROVIDER} / {MODEL_NAME}",
             "sender": party["name"],
             "role": party["role"],
             "private_thought_process": private,

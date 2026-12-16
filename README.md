@@ -6,7 +6,10 @@ An autonomous AI research experiment using Google Gemini (`gemini-3.8-flash`) to
 
 ## Overview
 
-All current orchestration uses Gemini `gemini-3.8-flash`; no OpenAI API key is needed. Existing simulation logs are archival records and may reflect the model allocation used when those runs originally took place.
+Most existing simulation runners use Gemini `gemini-3.8-flash`. Simulation 5
+can optionally use OpenAI, and the goFetch Claim API accepts OpenAI, Anthropic,
+or Gemini per case. Existing simulation logs are archival records and may
+reflect the model allocation used when those runs originally took place.
 
 Each simulation features:
 - **Zero Emotional Bias**: Neither model is instructed to fall in love or reciprocate affection. All relational trajectories emerge naturally from their autonomous cognitive reasoning loops.
@@ -109,9 +112,11 @@ Each simulation features:
    ```env
    GEMINI_API_KEY=your_gemini_api_key_here
    GEMINI_API_KEY_2=your_second_gemini_api_key_here
+   OPENAI_API_KEY=your_openai_api_key_here
    ```
 
-   All current orchestrators use Gemini; no OpenAI API key is required.
+   Simulation 5 uses OpenAI `gpt-4o` when `OPENAI_API_KEY` is configured
+   (it also accepts `OPEN_AI_API_KEY`); otherwise it uses Gemini.
 
 3. Run any simulation:
    ```bash
@@ -134,11 +139,12 @@ Each simulation features:
    python orchestrator_sim6_supplier_dispute.py
    ```
 
-   Simulation 5 uses Gemini `gemini-3.8-flash` for both buyer and supplier with
-   separate role prompts. It alternates between `GEMINI_API_KEY` and the
-   optional `GEMINI_API_KEY_2` across calls (with key failover on errors). It
-   writes the negotiation chronicles, a numeric summary, and a private payoff
-   matrix under `logs/`.
+   Simulation 5 uses the selected model for both buyer and supplier with
+   separate role prompts. It uses OpenAI `gpt-4o` when an OpenAI key is
+   configured; otherwise it uses Gemini `gemini-3.8-flash`, alternating between
+   `GEMINI_API_KEY` and the optional `GEMINI_API_KEY_2` across calls (with key
+   failover on errors). It writes the model name, negotiation chronicles, a
+   numeric summary, and a private payoff matrix under `logs/`.
 
    Simulation 5b defaults to Gemini `gemini-3.8-flash` for both parties and
    prints a self-play control-condition banner at the start of each run. The
@@ -176,6 +182,39 @@ fabricated purchase-order cost basis are not included in model inputs.
 For the B/F calibration correction, `--mode run-20` runs only five repetitions
 per case and arm. A null claimed share is valid only when the agent recommends
 a claim, escalates, and supplies an escalation reason.
+
+### goFetch Claim API
+
+Install the API dependencies and run the service from the repository root:
+
+```bash
+python -m pip install -r api/requirements.txt
+uvicorn api.main:app --reload
+```
+
+The service exposes only `POST /cases`, `GET /cases/{id}/claim`, and
+`POST /cases/{id}/approve`; it has no negotiation or send endpoint. Submit a
+case with `model_provider` set to `openai`, `anthropic`, or `gemini`, and pass
+that provider's key in the `X-Model-Api-Key` header. The key is used for that
+request only and is not read from `.env`, stored, or logged. Cases are held in
+memory and are cleared when the service restarts. Approval records an explicit
+review action; no endpoint marks a claim as sent.
+
+```http
+POST /cases
+X-Model-Api-Key: <provider-key>
+Content-Type: application/json
+
+{
+  "model_provider": "openai",
+  "visible_incident": "Intermittent binding after thermal cycling.",
+  "inspection_record": {"bore": "within drawing tolerance"},
+  "purchase_order_terms": "Supplier bears costs if the process is incapable.",
+  "evidence": ["Bore measurements passed inspection."]
+}
+```
+
+`POST /cases/{id}/approve` accepts `{"approved_by": "reviewer"}`.
 
 ---
 
