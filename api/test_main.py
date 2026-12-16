@@ -123,7 +123,7 @@ def test_missing_model_key_is_rejected(client):
 @pytest.mark.parametrize(
     ("provider", "expected_model", "key_header"),
     [
-        ("openai", "gpt-5", "Authorization"),
+        ("openai", "gpt-5.5-pro", "Authorization"),
         ("anthropic", "claude-sonnet-4-5-20250929", "x-api-key"),
         ("gemini", "gemini-3.8-flash", "x-goog-api-key"),
     ],
@@ -252,7 +252,7 @@ def test_claim_model_provider_reads_environment_and_defaults(monkeypatch):
     monkeypatch.setenv("CLAIM_MODEL_PROVIDER", "openai")
     importlib.reload(calibration)
     assert calibration.CLAIM_MODEL_PROVIDER == "openai"
-    assert calibration.CLAIM_MODEL == "gpt-5"
+    assert calibration.CLAIM_MODEL == "gpt-5.5-pro"
 
     if original_provider is None:
         monkeypatch.delenv("CLAIM_MODEL_PROVIDER", raising=False)
@@ -314,7 +314,7 @@ def test_claim_calibration_uses_openai_key_when_configured(monkeypatch):
     assert calls == {
         "provider": "openai",
         "api_key": "openai-test-key",
-        "model": "gpt-5",
+        "model": "gpt-5.5-pro",
     }
 
 

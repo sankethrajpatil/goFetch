@@ -6,7 +6,7 @@ from typing import Any
 
 PROVIDER_REGISTRY: dict[str, dict[str, str]] = {
     "openai": {
-        "model": "gpt-5",
+        "model": "gpt-5.5-pro",
         "url": "https://api.openai.com/v1/chat/completions",
     },
     "anthropic": {
