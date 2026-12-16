@@ -202,6 +202,7 @@ provider.
   [api/test_main.py](./api/test_main.py) to test the shared caller and its provider requests.
 - 2026-12-16: Provider HTTP errors now include up to 300 response-body characters while preserving the HTTP status code.
 - 2026-12-16: Corrected the OpenAI model ID from nonexistent `gpt-5` to `gpt-5.5-pro` after a live HTTP 404.
+- 2026-12-16: Poll `gpt-5.5-pro` background responses with bounded backoff on transient GET failures and support resuming by response ID without resubmitting generation.
 
 ---
 

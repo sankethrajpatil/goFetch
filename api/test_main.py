@@ -136,8 +136,20 @@ def test_provider_requests_use_explicit_model_and_header(
 ):
     if provider == "openai":
         provider_response = {
-            "choices": [{"message": {"content": "{}"}}],
-            "usage": {},
+            "id": "resp_test",
+            "status": "completed",
+            "output": [
+                {
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": "{}"}],
+                }
+            ],
+            "usage": {
+                "input_tokens": 10,
+                "output_tokens": 4,
+                "output_tokens_details": {"reasoning_tokens": 1},
+                "total_tokens": 14,
+            },
         }
     elif provider == "anthropic":
         provider_response = {"content": [{"text": "{}"}], "usage": {}}
@@ -164,7 +176,7 @@ def test_provider_requests_use_explicit_model_and_header(
         return FakeResponse()
 
     monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
-    response_text, _ = llm_providers.call_llm(
+    response_text, usage = llm_providers.call_llm(
         provider,
         "test-key",
         "system prompt",
@@ -179,15 +191,223 @@ def test_provider_requests_use_explicit_model_and_header(
     assert response_text == "{}"
     assert captured["timeout"] == 60
     assert request.get_method() == "POST"
-    if provider == "gemini":
+    if provider == "openai":
+        assert request.full_url == "https://api.openai.com/v1/responses"
+        assert payload["model"] == expected_model
+        assert payload["input"] == [
+            {"role": "system", "content": "system prompt"},
+            {"role": "user", "content": "user message"},
+        ]
+        assert payload["text"] == {"format": {"type": "json_object"}}
+        assert payload["max_output_tokens"] == 1200
+        assert payload["background"] is True
+    elif provider == "gemini":
         assert expected_model in request.full_url
     else:
         assert payload["model"] == expected_model
     assert "test-key" not in request.data.decode("utf-8")
     if provider == "openai":
         assert headers[key_header.lower()] == "Bearer test-key"
+        assert usage == {
+            "prompt_tokens": 10,
+            "completion_tokens": 4,
+            "thoughts_tokens": 1,
+            "total_tokens": 14,
+        }
     else:
         assert headers[key_header.lower()] == "test-key"
+
+
+def test_openai_background_response_is_polled_until_completed(monkeypatch):
+    responses = [
+        {"id": "resp_123", "status": "queued"},
+        {
+            "id": "resp_123",
+            "status": "completed",
+            "output": [
+                {
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": "{}"}],
+                }
+            ],
+            "usage": {
+                "input_tokens": 10,
+                "output_tokens": 4,
+                "total_tokens": 14,
+            },
+        },
+    ]
+    requests = []
+
+    class FakeResponse:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def read(self):
+            return json.dumps(self.body).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        requests.append((request, timeout))
+        return FakeResponse(responses.pop(0))
+
+    monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(llm_providers.time, "sleep", lambda _: None)
+
+    text, usage = llm_providers.call_llm(
+        "openai",
+        "test-key",
+        "system prompt",
+        "user message",
+    )
+
+    assert text == "{}"
+    assert usage == {
+        "prompt_tokens": 10,
+        "completion_tokens": 4,
+        "thoughts_tokens": 0,
+        "total_tokens": 14,
+    }
+    initial_request, initial_timeout = requests[0]
+    poll_request, poll_timeout = requests[1]
+    assert initial_request.get_method() == "POST"
+    assert json.loads(initial_request.data)["background"] is True
+    assert initial_timeout == 60
+    assert poll_request.get_method() == "GET"
+    assert poll_request.full_url == "https://api.openai.com/v1/responses/resp_123"
+    assert poll_request.get_header("Authorization") == "Bearer test-key"
+    assert poll_timeout == 60
+
+
+def test_openai_background_poll_retries_transient_dns_without_resubmitting(
+    monkeypatch,
+):
+    completed_response = {
+        "id": "resp_dns",
+        "status": "completed",
+        "output": [
+            {
+                "type": "message",
+                "content": [{"type": "output_text", "text": "{}"}],
+            }
+        ],
+        "usage": {},
+    }
+    requests = []
+    sleep_delays = []
+
+    class FakeResponse:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def read(self):
+            return json.dumps(self.body).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        requests.append(request)
+        if request.get_method() == "POST":
+            return FakeResponse({"id": "resp_dns", "status": "queued"})
+        if len([item for item in requests if item.get_method() == "GET"]) == 1:
+            raise llm_providers.urllib.error.URLError("temporary DNS failure")
+        return FakeResponse(completed_response)
+
+    monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(llm_providers.time, "sleep", sleep_delays.append)
+
+    text, _ = llm_providers.call_llm(
+        "openai",
+        "test-key",
+        "system prompt",
+        "user message",
+    )
+
+    assert text == "{}"
+    assert [request.get_method() for request in requests] == ["POST", "GET", "GET"]
+    assert sleep_delays == [
+        llm_providers.OPENAI_RESPONSE_POLL_INTERVAL_SECONDS,
+        1,
+    ]
+
+
+def test_resume_openai_response_polls_without_submitting_new_request(monkeypatch):
+    requests = []
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def read(self):
+            return json.dumps(
+                {
+                    "id": "resp_existing",
+                    "status": "completed",
+                    "output": [
+                        {
+                            "type": "message",
+                            "content": [
+                                {"type": "output_text", "text": '{"ok": true}'}
+                            ],
+                        }
+                    ],
+                    "usage": {"input_tokens": 3, "output_tokens": 2},
+                }
+            ).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        requests.append(request)
+        return FakeResponse()
+
+    monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(llm_providers.time, "sleep", lambda _: None)
+
+    text, usage = llm_providers.resume_openai_response(
+        "resp_existing",
+        "test-key",
+    )
+
+    assert text == '{"ok": true}'
+    assert usage == {
+        "prompt_tokens": 3,
+        "completion_tokens": 2,
+        "thoughts_tokens": 0,
+        "total_tokens": 5,
+    }
+    assert len(requests) == 1
+    assert requests[0].get_method() == "GET"
+    assert requests[0].full_url == (
+        "https://api.openai.com/v1/responses/resp_existing"
+    )
+
+
+def test_openai_model_override_keeps_chat_completions_transport():
+    request = llm_providers._build_provider_request(
+        "openai",
+        "test-key",
+        "system prompt",
+        "user message",
+        "gpt-4o",
+    )
+    payload = json.loads(request.data)
+    assert request.full_url == "https://api.openai.com/v1/chat/completions"
+    assert payload["model"] == "gpt-4o"
+    assert payload["messages"] == [
+        {"role": "system", "content": "system prompt"},
+        {"role": "user", "content": "user message"},
+    ]
 
 
 def test_provider_http_error_includes_truncated_response_body(monkeypatch):
