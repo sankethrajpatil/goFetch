@@ -24,6 +24,9 @@ request only and is not read from `.env`, stored, or logged. Cases are held in
 memory and are cleared when the service restarts. Approval records an explicit
 review action; no endpoint marks a claim as sent.
 
+**Example request body:** [examples/sample_case.json](./examples/sample_case.json).
+It is illustrative synthetic data, not real customer data.
+
 ```http
 POST /cases
 X-Model-Api-Key: <provider-key>

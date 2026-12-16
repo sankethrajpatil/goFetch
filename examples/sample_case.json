@@ -1,0 +1,15 @@
+{
+  "model_provider": "openai",
+  "visible_incident": "Synthetic example: a pump mounting bracket passed incoming inspection but developed a crack after repeated thermal cycling in service.",
+  "inspection_record": {
+    "incoming_inspection": "passed",
+    "dimensional_review": "within drawing tolerance",
+    "inspection_sample_size": 12
+  },
+  "purchase_order_terms": "For a delivered part that does not meet the drawing requirements, the supplier is responsible for replacement and direct rework costs. The buyer bears downtime costs unless a separate written agreement applies.",
+  "evidence": [
+    "Synthetic incoming inspection record shows all 12 sampled brackets within drawing tolerance.",
+    "Synthetic service report documents a crack after repeated thermal cycling.",
+    "Synthetic metallurgical review attributes the crack to a material defect."
+  ]
+}
