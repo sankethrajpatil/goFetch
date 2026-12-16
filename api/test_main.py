@@ -1,4 +1,5 @@
 import importlib
+import io
 import json
 import os
 import sys
@@ -187,6 +188,46 @@ def test_provider_requests_use_explicit_model_and_header(
         assert headers[key_header.lower()] == "Bearer test-key"
     else:
         assert headers[key_header.lower()] == "test-key"
+
+
+def test_provider_http_error_includes_truncated_response_body(monkeypatch):
+    response_body = "provider detail: " + ("x" * 320)
+
+    def fake_urlopen(request, timeout):
+        raise llm_providers.urllib.error.HTTPError(
+            request.full_url,
+            404,
+            "Not Found",
+            {},
+            io.BytesIO(response_body.encode("utf-8")),
+        )
+
+    monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(llm_providers.ProviderError) as raised:
+        llm_providers.call_llm("openai", "test-key", "system", "message")
+
+    assert str(raised.value) == (
+        f"openai provider returned HTTP 404: {response_body[:300]}"
+    )
+    assert raised.value.status_code == 404
+
+
+def test_provider_http_error_handles_non_utf8_body(monkeypatch):
+    def fake_urlopen(request, timeout):
+        raise llm_providers.urllib.error.HTTPError(
+            request.full_url,
+            400,
+            "Bad Request",
+            {},
+            io.BytesIO(b"provider detail: \xff"),
+        )
+
+    monkeypatch.setattr(llm_providers.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(llm_providers.ProviderError) as raised:
+        llm_providers.call_llm("openai", "test-key", "system", "message")
+
+    assert str(raised.value) == "openai provider returned HTTP 400: provider detail: �"
+    assert raised.value.status_code == 400
 
 
 def test_unknown_case_cannot_be_read_or_approved(client):

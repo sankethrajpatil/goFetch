@@ -157,8 +157,17 @@ def call_llm(
         with urllib.request.urlopen(request, timeout=60) as response:
             provider_response = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
+        try:
+            response_body = error.read().decode("utf-8", errors="replace")[:300]
+        except OSError:
+            response_body = ""
+        message = f"{provider} provider returned HTTP {error.code}"
+        if response_body:
+            message += f": {response_body}"
+        else:
+            message += "."
         raise ProviderError(
-            f"{provider} provider returned HTTP {error.code}.",
+            message,
             status_code=error.code,
         ) from error
     except (urllib.error.URLError, TimeoutError) as error:

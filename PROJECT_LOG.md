@@ -200,6 +200,7 @@ provider.
   report the configured provider/model while preserving its scoring logic.
 - Added `pytest` and `httpx` to [api/requirements.txt](./api/requirements.txt), and updated
   [api/test_main.py](./api/test_main.py) to test the shared caller and its provider requests.
+- 2026-12-16: Provider HTTP errors now include up to 300 response-body characters while preserving the HTTP status code.
 
 ---
 
