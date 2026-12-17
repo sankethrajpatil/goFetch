@@ -231,3 +231,7 @@ provider.
 ## 11. README OpenAI model references — 2026-12-16
 
 - Updated the Simulation 5 documentation to identify `gpt-5.5-pro` and its Responses API background polling.
+
+## 12. Claim calibration run — 2026-12-17
+
+- The run in `logs/simulation_6_SYNTHETIC_claim_calibration/claims_20261217_165357_487470/` used `CLAIM_MODEL_PROVIDER` unset, so it defaulted to Gemini `gemini-3.8-flash`; all 60/60 claims completed without errors. This does not satisfy the pending OpenAI-specific pilot requirement, which remains a separate open task.
