@@ -235,3 +235,8 @@ provider.
 ## 12. Claim calibration run — 2026-12-17
 
 - The run in `logs/simulation_6_SYNTHETIC_claim_calibration/claims_20261217_165357_487470/` used `CLAIM_MODEL_PROVIDER` unset, so it defaulted to Gemini `gemini-3.8-flash`; all 60/60 claims completed without errors. This does not satisfy the pending OpenAI-specific pilot requirement, which remains a separate open task.
+
+## 13. OpenAI claim output budget — 2026-12-17
+
+- Raised the Responses API output-token cap from 1,200 to 8,192 after the claim-calibration run stopped on `incomplete` with reason `max_output_tokens`.
+- An attempted resume mixed the old and new token budgets in `claims_20261217_171226_820425/`, so that folder is invalid calibration data and will not be committed; any future `run-60` must start in a brand-new folder rather than resume an existing one.

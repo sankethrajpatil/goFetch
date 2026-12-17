@@ -54,7 +54,7 @@ def _build_provider_request(
                     {"role": "user", "content": user_message},
                 ],
                 "text": {"format": {"type": "json_object"}},
-                "max_output_tokens": 1200,
+                "max_output_tokens": 8192,
                 "background": True,
             }
         else:

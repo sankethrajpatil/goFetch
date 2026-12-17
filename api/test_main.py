@@ -199,7 +199,7 @@ def test_provider_requests_use_explicit_model_and_header(
             {"role": "user", "content": "user message"},
         ]
         assert payload["text"] == {"format": {"type": "json_object"}}
-        assert payload["max_output_tokens"] == 1200
+        assert payload["max_output_tokens"] == 8192
         assert payload["background"] is True
     elif provider == "gemini":
         assert expected_model in request.full_url
