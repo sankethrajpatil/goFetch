@@ -64,7 +64,18 @@ def test_exposes_the_three_case_endpoints():
 
 def test_fastapi_docs_and_openapi_schema_are_available(client):
     assert client.get("/docs").status_code == 200
-    assert client.get("/openapi.json").status_code == 200
+    schema_response = client.get("/openapi.json")
+    assert schema_response.status_code == 200
+    schema = schema_response.json()
+    assert schema["info"]["title"] == "goFetch Claim API"
+    assert (
+        schema["paths"]["/cases"]["post"]["summary"]
+        == "Create a claim recommendation"
+    )
+    assert (
+        schema["paths"]["/cases/{case_id}/approve"]["post"]["summary"]
+        == "Record human approval"
+    )
 
 
 def test_create_and_get_claim_uses_header_key_without_storing_it(client, monkeypatch):

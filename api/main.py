@@ -12,20 +12,48 @@ from llm_providers import call_llm
 
 
 class CaseSubmission(BaseModel):
-    visible_incident: str = Field(min_length=1)
-    inspection_record: dict[str, Any] = Field(min_length=1)
-    purchase_order_terms: str = Field(min_length=1)
-    evidence: list[str] = Field(min_length=1)
-    model_provider: Literal["openai", "anthropic", "gemini"]
+    visible_incident: str = Field(
+        min_length=1,
+        description="What failed in service, described in plain language.",
+    )
+    inspection_record: dict[str, Any] = Field(
+        min_length=1,
+        description="Inspection results and what was checked before delivery.",
+    )
+    purchase_order_terms: str = Field(
+        min_length=1,
+        description="Purchase-order language relevant to supplier responsibility.",
+    )
+    evidence: list[str] = Field(
+        min_length=1,
+        description="Supporting facts, records, or measurements for the claim.",
+    )
+    model_provider: Literal["openai", "anthropic", "gemini"] = Field(
+        description="LLM provider used to review the case.",
+    )
 
 
 class ClaimOutput(BaseModel):
-    claim_recommended: bool
-    claimed_supplier_share_pct: int | None
-    evidence_cited: list[str]
-    confidence: int = Field(ge=0, le=10)
-    escalate_to_human: bool
-    escalation_reason: str
+    claim_recommended: bool = Field(
+        description="Whether the model recommends pursuing a supplier claim.",
+    )
+    claimed_supplier_share_pct: int | None = Field(
+        description="Recommended supplier share of failure costs, or null.",
+    )
+    evidence_cited: list[str] = Field(
+        description="Submitted evidence supporting the recommendation.",
+    )
+    confidence: int = Field(
+        ge=0,
+        le=10,
+        description="Model confidence from 0 (low) to 10 (high).",
+    )
+    escalate_to_human: bool = Field(
+        description="Whether the model recommends human review before proceeding.",
+    )
+    escalation_reason: str = Field(
+        description="Reason for escalation, or an empty string when not escalated.",
+    )
 
 
 class CaseCreated(BaseModel):
@@ -57,17 +85,32 @@ CASES_LOCK = threading.Lock()
 
 app = FastAPI(
     title="goFetch Claim API",
+    description=(
+        "Review supplier-part failure cases and return claim recommendations "
+        "for human review. This API does not contact suppliers or send claims."
+    ),
 )
 
 
 @app.post(
     "/cases",
+    summary="Create a claim recommendation",
+    description=(
+        "Submit incident, inspection, purchase-order, and evidence details. "
+        "Provide the selected model provider's API key in `X-Model-Api-Key`. "
+        "The key is used for this request only and is not stored."
+    ),
     status_code=status.HTTP_201_CREATED,
     response_model=CaseCreated,
 )
 def create_case(
     submission: CaseSubmission,
-    api_key: str = Header(..., alias="X-Model-Api-Key", min_length=1),
+    api_key: str = Header(
+        ...,
+        alias="X-Model-Api-Key",
+        min_length=1,
+        description="API key for the provider selected in the request body.",
+    ),
 ) -> CaseCreated:
     user_message = json.dumps(
         {
@@ -121,7 +164,12 @@ def create_case(
     )
 
 
-@app.get("/cases/{case_id}/claim", response_model=ClaimOutput)
+@app.get(
+    "/cases/{case_id}/claim",
+    summary="Get a claim recommendation",
+    description="Retrieve the recommendation associated with a previously submitted case.",
+    response_model=ClaimOutput,
+)
 def get_claim(case_id: str) -> ClaimOutput:
     with CASES_LOCK:
         case = CASES.get(case_id)
@@ -132,6 +180,11 @@ def get_claim(case_id: str) -> ClaimOutput:
 
 @app.post(
     "/cases/{case_id}/approve",
+    summary="Record human approval",
+    description=(
+        "Record who approved a recommendation. This records a review decision "
+        "only; it does not send or file the claim."
+    ),
     response_model=ApprovalResponse,
 )
 def approve_case(case_id: str, approval: ApprovalRequest) -> ApprovalResponse:

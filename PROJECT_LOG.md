@@ -245,3 +245,7 @@ provider.
 
 - Moved the research and simulation narrative from the README to `docs/RESEARCH.md`, and trimmed and restructured the README around onboarding and the Claim API reference.
 - Re-enabled FastAPI's generated docs and replaced the MIT license with an all-rights-reserved notice, pending a decision on IP assignment if a company entity is formed.
+
+## 15. GitHub repository name and Swagger reference — 2026-12-17
+
+- Renamed the GitHub repository to `goFetch`, updated the local `origin` URL and research clone instructions, and added descriptive OpenAPI summaries for the Claim API endpoints and fields.

@@ -69,8 +69,8 @@ Each simulation features:
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/sankethrajpatil/MissionLovePossible.git
-   cd MissionLovePossible
+   git clone https://github.com/sankethrajpatil/goFetch.git
+   cd goFetch
    ```
 
 2. Configure environment variables in a `.env` file (never commit this):
