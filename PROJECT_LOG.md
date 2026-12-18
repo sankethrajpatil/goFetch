@@ -240,3 +240,8 @@ provider.
 
 - Raised the Responses API output-token cap from 1,200 to 8,192 after the claim-calibration run stopped on `incomplete` with reason `max_output_tokens`.
 - An attempted resume mixed the old and new token budgets in `claims_20261217_171226_820425/`, so that folder is invalid calibration data and will not be committed; any future `run-60` must start in a brand-new folder rather than resume an existing one.
+
+## 14. Product-facing documentation and IP notice — 2026-12-17
+
+- Moved the research and simulation narrative from the README to `docs/RESEARCH.md`, and trimmed and restructured the README around onboarding and the Claim API reference.
+- Re-enabled FastAPI's generated docs and replaced the MIT license with an all-rights-reserved notice, pending a decision on IP assignment if a company entity is formed.

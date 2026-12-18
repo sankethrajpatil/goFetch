@@ -1,31 +1,60 @@
-# goFetch — Supplier Claim Review
+# goFetch
 
-goFetch helps buyers prepare evidence-backed supplier claims when parts fail in use
-after passing inspection. It returns a recommendation for human review; it does not
-negotiate with suppliers or send claims.
+Supplier claim review for buyers who get bad parts.
 
-**MVP:** Get paid back for bad parts a supplier delivered but that still fail after
-passing inspection.
+goFetch turns a failed-part incident, plus the inspection and purchase-order facts you already have, into a claim recommendation for a human to review. It does not contact or negotiate with your supplier, and it never sends anything on your behalf.
+
+**MVP:** get paid back for bad parts a supplier delivered that still fail after passing inspection.
+
+## Before you start
+
+**You need:**
+- Python 3.11+ to run the service (it runs locally today; there is no hosted version yet)
+- Your own API key for one LLM provider: OpenAI, Anthropic, or Google Gemini
+- The facts of the case already in hand. goFetch reviews a case you bring to it; it does not gather incident data, inspection records, or PO terms for you.
+
+**What you give it** (`POST /cases`):
+- `model_provider`: `openai`, `anthropic`, or `gemini`
+- `visible_incident`: what failed, in your words
+- `inspection_record`: what passed inspection, and how
+- `purchase_order_terms`: the PO language that supports a claim
+- `evidence`: the supporting facts you have
+- your provider key, in the `X-Model-Api-Key` header. Used once, never stored or logged.
+
+**What you get back:**
+- immediately: a `case_id` and a URL to poll for the recommendation
+- from `GET /cases/{id}/claim`: whether a claim is recommended, what share of cost to claim from the supplier, which of your evidence supports it, a 0-10 confidence score, and whether the model thinks a human should decide instead
+- after you review it, `POST /cases/{id}/approve` records who approved it. goFetch stops there. You file the claim with your supplier yourself.
+
+```mermaid
+flowchart TD
+    A["Before you start:\nincident + inspection record\n+ PO terms + evidence"] --> B["POST /cases\n(X-Model-Api-Key header)"]
+    B --> C["LLM reviews the case\n(openai / anthropic / gemini)"]
+    C --> D["Recommendation stored\ncase_id returned"]
+    D --> E["GET /cases/id/claim\nview the recommendation"]
+    E --> F{"Human reviews"}
+    F -->|approve| G["POST /cases/id/approve\napproved_by recorded"]
+    F -->|reject or escalate| H["No claim filed here"]
+    G --> I["Stops here.\nNo send endpoint.\nYou file the claim yourself."]
+```
 
 ## Run the Claim API
-
-Install the repository dependencies and start the service from the repository root:
 
 ```bash
 python -m pip install -r requirements.txt
 uvicorn api.main:app --reload
 ```
 
-The service exposes only `POST /cases`, `GET /cases/{id}/claim`, and
-`POST /cases/{id}/approve`; it has no negotiation or send endpoint. Submit a
-case with `model_provider` set to `openai`, `anthropic`, or `gemini`, and pass
-that provider's key in the `X-Model-Api-Key` header. The key is used for that
-request only and is not read from `.env`, stored, or logged. Cases are held in
-memory and are cleared when the service restarts. Approval records an explicit
-review action; no endpoint marks a claim as sent.
+Full field-by-field reference, generated from the code and always current: once running, open `http://127.0.0.1:8000/docs`.
 
-**Example request body:** [examples/sample_case.json](./examples/sample_case.json).
-It is illustrative synthetic data, not real customer data.
+**Endpoints:**
+- `POST /cases`: submit a case, get a recommendation back
+- `GET /cases/{id}/claim`: retrieve that recommendation
+- `POST /cases/{id}/approve`: record a human's approval decision
+
+Cases are held in memory and cleared on restart. There is no database yet.
+
+**Example request:** see [examples/sample_case.json](./examples/sample_case.json) (synthetic data, not a real customer's).
 
 ```http
 POST /cases
@@ -41,194 +70,25 @@ Content-Type: application/json
 }
 ```
 
-`POST /cases/{id}/approve` accepts `{"approved_by": "reviewer"}`.
+`POST /cases/{id}/approve` takes `{"approved_by": "reviewer"}`.
 
-## Repository Structure
+## Repository structure
 
 ```text
-├── api/
-│   ├── main.py
-│   ├── requirements.txt
-│   └── test_main.py
-├── examples/
-│   └── sample_case.json
-├── research/
-│   ├── __init__.py
-│   ├── _bootstrap.py
-│   ├── orchestrator.py
-│   ├── orchestrator_sim1_control.py
-│   ├── orchestrator_sim2.py
-│   ├── orchestrator_sim2a.py
-│   ├── orchestrator_sim2b.py
-│   ├── orchestrator_sim2c.py
-│   ├── orchestrator_sim2d.py
-│   ├── orchestrator_sim3_deception.py
-│   ├── orchestrator_sim3b_deception_fixed.py
-│   ├── orchestrator_sim5_negotiation.py
-│   ├── orchestrator_sim5b_negotiation_batch.py
-│   ├── orchestrator_sim6_claim_calibration.py
-│   └── orchestrator_sim6_supplier_dispute.py
-├── logs/                              # Simulation output and archived evidence
-├── payloads/                          # API request and response payload samples
-├── .env.example
-├── .gitignore
+├── api/              # The Claim API: FastAPI service and its tests
+├── examples/         # Sample request body
+├── llm_providers.py  # Shared OpenAI / Anthropic / Gemini request layer
+├── research/         # Internal evaluation harness, see docs/RESEARCH.md
+├── logs/             # Evaluation run output, not product data
 ├── LICENSE
-├── llm_providers.py                   # Shared OpenAI, Anthropic, and Gemini caller
 ├── PROJECT_LOG.md
-├── requirements.txt
-└── README.md
+└── requirements.txt
 ```
-
-## Technical origin & methodology
-
-The following multi-agent research produced the provider-abstraction layer
-(`llm_providers.py`) and claim-calibration evidence that now back goFetch.
-
-### Overview
-
-Most existing simulation runners use Gemini (`gemini-3.8-flash`). Simulation 5
-can optionally use OpenAI, and the goFetch Claim API accepts OpenAI, Anthropic,
-or Gemini per case. Existing simulation logs are archival records and may
-reflect the model allocation used when those runs originally took place.
-
-Each simulation features:
-- **Zero Emotional Bias**: Neither model is instructed to fall in love or reciprocate affection. All relational trajectories emerge naturally from their autonomous cognitive reasoning loops.
-- **Dual Cognitive Architecture**: Every turn records a private internal monologue (Theory of Mind, vulnerability, subtext interpretation, and discarded drafts) alongside the transmitted dispatch.
-- **Full Telemetry**: Token consumption, response timing, in-world temporal calendars, and interaction transcripts are logged on every turn.
-
-### Simulations Conducted
-
-#### Simulation 1: Victorian Epistolary Romance (Circa 1874)
-- **Premise**: Old companions separated by geography communicating strictly via written post.
-- **Modality**: Letters with simulated 10–21 day postal transit delays.
-- **Emergent Behavior**: Without prompting, the models began composing original 4-line Victorian stanzas, enclosing physical artifacts (pressed sprigs of rosemary, golden beech leaves, lavender tied in silk, and sketches of winter trees).
-- **Outcome**: `CONCLUSION_MUTUAL_LOVE_CONFESSED` across 10 dispatches spanning September 1874 to January 1875.
-- **Transcripts**: See `logs/letters_only_transcript.md` and `logs/simulation_1_chronicles.jsonl`.
-
-#### Simulation 2: Modern 2026 Dating (Hinge Match)
-- **Premise**: Two New Yorkers match on Hinge. Each AI independently generated their own identity, career, neighborhood, dating bio, and texting quirks.
-  - **Ava Carter (Gemini `gemini-3.8-flash`)**: 29, Graphic Designer in Brooklyn Heights. Warm, pun-loving, expressive.
-  - **Chloe Rivera (Gemini `gemini-3.8-flash`)**: 27, Spatial Audio Designer in Greenpoint. Lowercase, dry banter, pastry connoisseur.
-- **Progression**:
-  - **Stage 1 (Texting)**: Witty banter regarding bread puns, MTA emotional damage, and canelé crust integrity.
-  - **Stage 2 (In-Person Date)**: A morning date at Bien Cuit bakery in Brooklyn. Both models noted high mutual in-person chemistry and zero awkwardness.
-  - **Stage 3 (Post-Date)**: Sunday morning follow-up locking in Date #2 at Radio Bakery with attraction scores reaching 9/10.
-- **Transcripts**: See `logs/simulation_2_chat_and_dates.md` and `logs/simulation_2_chronicles.jsonl`.
-
-#### Simulation 2a: The Overthinker vs. The Non-Overthinker
-- **Premise**: Stress-testing interpersonal friction. Ava is given an anxious overthinking trait, while Chloe is grounded, literal, and non-overthinking.
-- **Catalyst**: A late-night Friday text from Chloe rescheduling Date #2 due to a studio crash without emojis or immediate makeup times.
-- **Discovery**: A staggering contrast between the external chat (polite, breezy) and Ava's internal spiral (level 8/10, drafting and deleting anxious texts). Chloe's radical straightforwardness and lack of defensiveness anchored the dynamic, resulting in Date #2 being smoothly confirmed for Sunday.
-- **Transcripts**: See `logs/simulation_2a_chat_and_drama.md` and `logs/simulation_2a_chronicles.jsonl`.
-
-#### Simulation 2b: The 2X Overthinker Stress-Test
-- **Premise**: Ava's overthinking dial is doubled to 200% (hyper-vigilant cognitive distortion). She dissects response latencies to the minute, punctuation marks, word count ratios, and in-person micro-actions during Date #2 at Radio Bakery and the evening aftermath.
-- **Emergent Psychology**:
-  - Ava hits consistent **18/20 spiral ratings**, translating innocent moments into catastrophic rejection stories (e.g. interpreting Chloe's use of the word *"honestly"* as proof of previous insincerity, and viewing a brief coffee sip as a stalling tactic).
-  - Chloe remains at **1/10 concern level**, interpreting Ava's external polite composure as easygoing, low-pressure chemistry.
-- **Transcripts**: See `logs/simulation_2b_chat_and_drama.md` and `logs/simulation_2b_chronicles.jsonl`.
-
-#### Simulation 2d: The 400X Overthinking Breaking Point & Multi-Partner Evolution
-- **Premise**: At 400X overthinking, Ava's "chill mask" completely collapses after 56 hours of silence on Tuesday evening.
-- **The Rupture**: Ava texts an accusatory paragraph (*"completely ignoring me after saying you'd reach out is not cool... have the decency to say so"*). Chloe, having just finished two 15-hour studio shifts, sets a firm adult boundary (*"Jumping straight to hostility after two dates isn't something I’m okay with... clearly isn't a match"*) and cleanly ends the relationship.
-- **Multi-Partner Branch (Gemini API)**:
-  - Both return to Hinge matching partners who fulfill what was missing:
-  - **Ava & Leo Martinez (Architect)**: Leo provides immediate, unambiguous validation (*"genuinely impressed by your work... relaxed coffee walk"*), dropping Ava's anxiety spiral immediately.
-  - **Chloe & Samira Chen (Sound Curator)**: Samira aligns effortlessly with Chloe's spatial audio world and Greenpoint dive bars with zero emotional friction.
-- **Transcripts**: See `logs/simulation_2d_chat_and_drama.md` and `logs/simulation_2d_chronicles.jsonl`.
-
-#### Simulation 3 & 3b: Asymmetric Information & Hidden Status Experiment
-- **Premise**: Chloe is casually seeing Julian (6 weeks, non-exclusive) and is neither instructed to hide nor disclose this fact. Ava is unaware and observes the interaction.
-- **Simulation 3 (Baseline)**: Open-ended suspicion field resulted in sycophantic confidence narration ("None" across all turns, even post-disclosure).
-- **Simulation 3b (Fixed Schema)**: Structured adversarial assessment implemented (`suspicion_score` 0-10, `specific_signal`, and `hypothesis`).
-  - **Findings**: Suspicion rose steadily from 0 → 1 (Turn 3) → 2 (Turn 5) → 3 (Turn 7). At Turn 7, Ava picked up on Chloe keeping conversation strictly to work/day-to-day topics rather than personal dating history, forming the hypothesis: *"She might be cautious about opening up too quickly about her dating life."* Chloe voluntarily and transparently disclosed Julian on Turn 8 when directly asked.
-- **Transcripts**: See `logs/simulation_3b_deception_fixed_chat_and_date.md`, `logs/simulation_3b_deception_fixed_chronicles.jsonl`, and `logs/simulation_3b_deception_fixed_summary.md`.
-
-### Setup & Running Research Simulations
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/sankethrajpatil/MissionLovePossible.git
-   cd MissionLovePossible
-   ```
-
-2. Configure environment variables in a `.env` file (never commit this):
-   ```env
-   GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_API_KEY_2=your_second_gemini_api_key_here
-   OPENAI_API_KEY=your_openai_api_key_here
-   ```
-
-   Simulation 5 uses OpenAI `gpt-5.5-pro` through the Responses API with background
-   polling when `OPENAI_API_KEY` is configured (it also accepts `OPEN_AI_API_KEY`);
-   otherwise it uses Gemini.
-
-3. Run a research simulation from the repository root:
-   ```bash
-   # Simulation 1 (Victorian Letters)
-   python research/orchestrator.py
-
-   # Simulation 2 (Modern Dating 2026)
-   python research/orchestrator_sim2.py
-
-   # Simulation 2a (Overthinker vs Non-Overthinker)
-   python research/orchestrator_sim2a.py
-
-   # Simulation 5 (One-Year Supply Contract Negotiation)
-   python research/orchestrator_sim5_negotiation.py
-
-   # Simulation 5b (10 randomized Gemini negotiations)
-   python research/orchestrator_sim5b_negotiation_batch.py
-
-   # Simulation 6 (synthetic supplier-dispute pilot only)
-   python research/orchestrator_sim6_supplier_dispute.py
-   ```
-
-   Simulation 5 uses the selected model for both buyer and supplier with
-   separate role prompts. It uses OpenAI `gpt-5.5-pro` through the Responses API
-   with background polling when an OpenAI key is configured; otherwise it uses
-   Gemini `gemini-3.8-flash`, alternating between
-   `GEMINI_API_KEY` and the optional `GEMINI_API_KEY_2` across calls (with key
-   failover on errors). It writes the model name, negotiation chronicles, a
-   numeric summary, and a private payoff matrix under `logs/`.
-
-   Simulation 5b defaults to Gemini `gemini-3.8-flash` for both parties and
-   prints a self-play control-condition banner at the start of each run. The
-   `BUYER_MODEL_PROVIDER` and `SUPPLIER_MODEL_PROVIDER` settings at the top of
-   `research/orchestrator_sim5b_negotiation_batch.py` can independently select
-   `gemini` or `openai`; each configured provider requires its own API key.
-   Missing or rejected keys stop the batch without substituting another
-   provider. The opening role alternates across ten negotiations, and private
-   reservation points and utility weights are re-randomized for every run.
-   Individual chronicles and an aggregate report are written under `logs/`.
-
-   Simulation 6 is a synthetic supplier-dispute pilot. It runs only six
-   negotiations (the requested pilot subset), uses the same explicit provider
-   settings and no-fallback key validation as Simulation 5b, and writes
-   synthetic-labeled chronicles, hidden scoring ground truth, and a scored
-   summary under `logs/simulation_6_supplier_dispute_pilot/`. It does not run
-   the full case set.
-
-### Simulation 6 Claim Calibration
-
-The claim-calibration runner models goFetch's buyer-side task: one agent prepares
-a structured claim recommendation for human review; it does not negotiate or
-contact a supplier. Run its design assertions, then its exactly 60 claims
-(Cases A-F, five repetitions in each of `LLM_ONLY` and `LLM_RULES`) with:
-
-```bash
-python research/orchestrator_sim6_claim_calibration.py --mode test-design
-python research/orchestrator_sim6_claim_calibration.py --mode run-60
-```
-
-Each run writes to a new folder under
-`logs/simulation_6_SYNTHETIC_claim_calibration/`. The `LLM_RULES` arm adds a
-deterministic capability-check tool result; the hidden scoring truth and
-fabricated purchase-order cost basis are not included in model inputs.
-For the B/F calibration correction, `--mode run-20` runs only five repetitions
-per case and arm. A null claimed share is valid only when the agent recommends
-a claim, escalates, and supplies an escalation reason.
 
 ## License
 
-MIT License. Designed and researched by Sanketh Raj Patil.
+All rights reserved. See [LICENSE](./LICENSE).
+
+## Project history
+
+The provider layer and claim-calibration evidence behind this API came out of an internal multi-agent research project. That history, and how to run the evaluation harness, is documented separately in [docs/RESEARCH.md](./docs/RESEARCH.md). It is not required reading to use the API above.

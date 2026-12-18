@@ -48,17 +48,23 @@ def submit_case(client, provider="openai"):
     )
 
 
-def test_exposes_only_the_three_requested_endpoints():
+def test_exposes_the_three_case_endpoints():
     endpoints = {
         (route.path, method)
         for route in main.app.routes
         for method in getattr(route, "methods", set())
+        if route.path.startswith("/cases")
     }
     assert endpoints == {
         ("/cases", "POST"),
         ("/cases/{case_id}/claim", "GET"),
         ("/cases/{case_id}/approve", "POST"),
     }
+
+
+def test_fastapi_docs_and_openapi_schema_are_available(client):
+    assert client.get("/docs").status_code == 200
+    assert client.get("/openapi.json").status_code == 200
 
 
 def test_create_and_get_claim_uses_header_key_without_storing_it(client, monkeypatch):
